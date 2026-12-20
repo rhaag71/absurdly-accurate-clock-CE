@@ -52,7 +52,7 @@ the clock timing core.
 
 ## 3. Time Quality States
 
-CE should expose at least three meaningful time states:
+CE exposes four time-quality states:
 
 ### UNSYNCED
 
@@ -109,8 +109,8 @@ Civil-time conversion is a consumer policy/presentation function.
 
 Production personalization is selected at compile time. A physical UI button
 is not part of Dad's build. The `ce_config.hpp` production profile currently
-defaults to UTC; no personalized production timezone has been selected. The
-existing civil conversion supports Eastern, Central, Mountain, Pacific, and UTC.
+selects Eastern with contemporary automatic U.S. DST; development defaults to
+UTC. The civil conversion supports Eastern, Central, Mountain, Pacific, and UTC.
 
 Initial supported zones may reuse the existing AAC US timezone logic:
 
@@ -203,16 +203,14 @@ development without attached GPS hardware. Simulated input must use the same
 parsers, reception association, qualification, and authoritative UTC state as
 real GPS/PPS. Do not mix development behavior into production by default.
 
-Stage 2A implements two compile-time PlatformIO profiles: `pico2` for
-production and `pico2-dev` for development. They use the same Pico 2 / RP2350
-target, firmware architecture, dependencies, and display abstraction. The
-profile selector is independent of compile-time display selection. Both
-standard profiles default to STDOUT; optional physical drivers are selected
-explicitly. `include/ce_config.hpp`
-centralizes separate typed production/development profile settings and
-presentation defaults. Current configured behavior remains UTC and 24-hour
-time; birthday/holiday data and brightness/current limits are unset pending
-user-provided dates and hardware measurements.
+Stage 2A introduced separate production and development profiles. The release
+adds explicit WS2812 environments; see the [five-environment table](../README.md#build-and-service).
+`pico2-ws2812` is the consumer production target and `pico2` remains the
+STDOUT-only PlatformIO default. All environments share the Pico 2 / RP2350
+target, authoritative UTC engine, dependencies, and display abstraction.
+`include/ce_config.hpp` holds the compile-time profile settings. The panel uses
+the fixed 12-hour face, a configured annual special-day catalog, and the
+approved appearance defaults. No electrical current limiter is implemented.
 
 Production `pico2` selects only real UART0/PPS input; the simulator implementation
 and synthetic time settings are excluded from that profile. Development
@@ -597,11 +595,10 @@ approved warm white RGB(255, 255, 220) at brightness 2 with non-dithered
 rendering. Historical soft-white RGB(255, 240, 220) is not the default. Amber
 RGB(255, 96, 0) at brightness 6 remains the reference alternate. The physical face is
 always 12-hour.
-The user has physically verified clock mode and minute rollover; no effects
-framework is implemented. Software global brightness is implemented for WS2812 output; its
-appearance tuning remains future bench work. The installed black PETG-style
-pixel grid and diffuser have been tested and produce distinct square pixels;
-apparent brightness is substantially more useful than on the bare panel.
+The user has physically verified clock mode, minute rollover, and the effects
+specified below. As historical calibration context, the black PETG-style
+pixel grid and diffuser produced distinct square pixels and more useful
+apparent brightness than the bare panel.
 Brightness 1 is extremely dim and shifts current amber toward red as its low
 green output quantizes to zero; 2 remains usable but very dim, and values
 around 2..16 were development observations. The selected reference is
@@ -612,17 +609,17 @@ assume the setting transfers unchanged to a different panel or optical stack.
 The red coloration observed during an earlier blue fill is a separate
 historical observation.
 
-Future local effect intensity is per pixel and defines relative frame
+Local effect intensity is per pixel and defines relative frame
 brightness; global display brightness applies to the finished composition.
 The development comparison curves run late in output conversion, after local
 and global brightness scaling. A permanent production transfer correction and
 the separate electrical current-budget limiter remain undecided; limiter
 ordering relative to transfer correction is unresolved. Neither local
-intensity nor global brightness changes the panel's 5 V supply. Effects,
-production transfer correction, and current budgeting remain future work; the actual-width
-centering rule and exact approved glyph geometry are specified in Section 5.
-Effects decorate around the glyph mask rather than distorting or replacing the
-numerals. Primary glyphs render at y=0..6. For Dad's build, row 7 x=0..30 is
+intensity nor global brightness changes the panel's 5 V supply. A general
+production transfer curve and current budgeting remain open; selected effects
+use their approved temporal dithering. Section 5 specifies centering and glyph
+geometry. Ordinary effects preserve the glyph shapes; approved featured artwork
+may temporarily obscure them. Primary glyphs render at y=0..6. For Dad's build, row 7 x=0..30 is
 the day marker, (31,7) is available, (31,4) is timing health, and (31,3) is
 holdover.
 
@@ -737,8 +734,8 @@ This ownership rule is specific to major special transitions. The ordinary
 top-of-hour sequence above remains dissolve, then recenter if its final origin
 changed, then settle.
 
-- **6:00 AM:** the first-pass sunrise remains implemented and awaits physical
-  retest after a geometry/color correction. Testing found the original
+- **6:00 AM (historical first-pass tuning):** this record predates physical
+  acceptance of the current sunrise. Testing found the original
   13-pixel sun too small and the broad blue wash visually garbled. At a genuine
   `05:59`→`06:00` boundary, old glyphs clear for a 200 ms dark beat, then an
   analytic 25-pixel-diameter solid circle (`RGB(255,64,0)`, experimental)
@@ -753,14 +750,13 @@ changed, then settle.
   dissolve removes the sun; the primary sequence ends with blue glyphs only.
   A genuine completed event enables an event-derived blue tint: 100/80/60/40/20/0%
   from `06:00` through `06:05`, then the exact normal clock-color path. Direct
-  entry at `06:03` remains normal colored. Revised geometry/color still needs
-  hardware validation. The prior logical sun yellow `RGB(255,255,0)` appeared
+  entry at `06:03` remains normal colored. At this milestone the revised
+  geometry and colors had not been validated. The prior logical sun yellow `RGB(255,255,0)` appeared
   green on the panel, while `RGB(192,224,255)` appeared nearly white; the new
-  values are not physically approved. Choreography/timing were intentionally
-  left unchanged pending color evaluation. SixAM blue-to-white and SixPM
-  amber-to-white color paths both need future physical color/gamma or
-  per-channel correction; SixPM has shown pink/purple and green-ish intermediate
-  colors with lingering purple near the end.
+  values were candidates. Choreography/timing were intentionally left unchanged
+  pending color evaluation. Early blue-to-white and amber-to-white paths showed
+  unwanted intermediate hues; the current accepted effects and effect-owned
+  dithering are described in the engineering baseline.
 - **12:00 PM / noon:** at a genuine `11:59`→`12:00` event, each occupied old
   glyph pixel is represented by a bounded deterministic particle. A
   source-mask-centered radial/semi-radial vector with restrained deterministic
@@ -782,11 +778,10 @@ changed, then settle.
   reassembly; midpoint and settled output use the ordinary non-dithered path.
   The primary effect owns the `11:59`→`12:00` centering shift and suppresses
   ordinary dissolve and recenter. The first physical test read mostly as a
-  left/right split; the revised radial motion and hot color story require
-  hardware retest. Noon after-effect details remain TBD; midnight remains
-  unimplemented.
-- **6:00 PM:** the effect is implemented and physically tuned; its amber
-  fade-back still needs a separate correction. At a
+  left/right split; the revised radial motion and color were subsequently
+  physically accepted. No separate Noon after-effect is implemented.
+- **6:00 PM:** the current effect is implemented and physically accepted,
+  superseding the earlier amber fade-back concern. At a
   genuine `17:59`→`18:00` event, old glyphs clear, followed by a 60 ms dark
   beat. The actual centered `6:00` occupancy mask is assembled by vertical
   pixel rain. Each
@@ -882,8 +877,8 @@ holdover pixels retain their later overlay priority. Other candidate effects
 such as scroll, trails, glow, particles, and swirl remain unselected and
 unimplemented.
 
-**Special-day architecture, Birthday Theme (physically accepted), and Holiday
-Themes (implemented; pending physical visual evaluation):**
+**Special-day architecture, Birthday Theme, and Holiday Themes (all physically
+accepted):**
 `include/special_day.hpp` implements a display-independent annual calendar
 resolver keyed strictly on the displayed local civil date
 (`presentation::convertUtcForDisplay`, supporting EST/EDT boundaries, DST,
@@ -892,17 +887,17 @@ holdover, and requalification). The public annual schedule covers February 28
 October 31 (Halloween), and December 24–26 inclusive (Christmas, continuous
 across consecutive midnights).
 
-`include/clock_birthday_theme.hpp` implements the shared Birthday Theme for
-the 32×8 WS2812 matrix (physically accepted 2-pixel-wide striped candles with
-1-pixel independently shifting flames and occasional balloons at `:12`, `:28`,
-and `:45`; refined compact 15-column two-tier hourly birthday cake where cake
-artwork, including its candles and flames, takes priority over overlapping
-time glyphs with no negative-space glyph masking).
+`include/clock_birthday_theme.hpp` implements the physically accepted shared
+Birthday Theme for the 32×8 WS2812 matrix (2-pixel-wide striped candles with
+1-pixel independently shifting flames, occasional balloons at `:12`, `:28`,
+and `:45`, and compact 15-column two-tier hourly birthday cake where cake
+artwork, including its candles and flames, takes foreground priority over
+overlapping time glyphs with no negative-space glyph masking).
 
-`include/clock_holiday_theme.hpp` implements the three annual holiday themes
-on the same WS2812 compositor and arbitration contract (all 8 matrix rows are
-available for holiday artwork while calendar, health, and holdover markers
-always composite last at their actual pixel coordinates):
+`include/clock_holiday_theme.hpp` implements the physically accepted annual
+holiday themes on the same WS2812 compositor and arbitration contract (all 8
+matrix rows are available for holiday artwork while calendar, health, and
+holdover markers always composite last at their actual pixel coordinates):
 
 - **Independence Day (July 4):** All-day patriotic red/white/blue time glyphs
   with adaptive 2-pixel patriotic side banners (non-dithered); hourly animated
@@ -929,9 +924,23 @@ always composite last at their actual pixel coordinates):
 All holiday hourly celebrations defer behind active primary transitions with a
 600 ms settle gap, deduplicate per `(month, day, hour)`, suppress catch-up
 triggers on startup or requalification discontinuities, and preserve
-informational overlay priority. Development WS2812 builds expose presentation-only
-`bday`, `july4`, `halloween`, and `christmas` demo commands; production builds
-compile demo state to inert no-ops.
+informational overlay priority.
+
+**Production USB service and demonstration console (implemented in production
+WS2812 builds; pending physical acceptance):** `include/prod_console.hpp`,
+`src/prod_console.cpp`, and `include/presentation_demo.hpp` provide a bounded,
+nonblocking USB serial service and demonstration console (`help`, `status`,
+`d 6am|noon|6pm|midnight|birthday|july4|halloween|christmas|all|stop`, `exit`)
+for `pico2-ws2812` and `pico2-ws2812-stdout`. Demonstrations operate
+exclusively at the presentation layer using an isolated coordinator over the
+existing accepted renderers, leaving authoritative UTC, GPS/PPS qualification,
+holdover, live event histories, and last-layer informational overlays
+untouched. All development-only controls (simulator, fault injection, raw
+patterns, transfer/dither/brightness/color overrides) remain excluded from
+production. The clock operates normally without USB attached. With a stalled
+reader, a streamed response can delay subsequent input, including `d stop`;
+immediate interactive cancellation requires a responsive USB session. See the
+[production command reference](../README.md#production-usb-service-console).
 
 ### Clock glyph shape and paint semantics
 
@@ -991,13 +1000,11 @@ implemented in the renderer/compositor boundary. Keep this foundation small
 before adding substantial theme, holiday, or effect work.
 
 The time-event hierarchy, selected primary-transition directions, after-effect
-ordering, and theme interaction are specified above. The resolver, special
-precedence, and ordinary hourly dissolve are implemented and physically
-verified. SixPM is physically tuned, with its amber fade-back correction still
-pending; the first-pass SixAM sunrise awaits physical verification. Noon has a
-first deterministic particle implementation but awaits physical evaluation;
-midnight remains unimplemented. Persistent status
-hierarchy and clear time-quality indication remain mandatory.
+ordering, and theme interaction are specified above. The ordinary hourly
+dissolve and all four daily transitions, including the midnight starfield, are
+implemented and physically accepted. Earlier SixPM fade-back and first-pass
+effect notes are historical. Persistent informational overlays and clear
+time-quality indication remain mandatory.
 
 Transfer characterization is now available in the WS2812 development build.
 `g off` selects the current identity output and preserves current behavior;

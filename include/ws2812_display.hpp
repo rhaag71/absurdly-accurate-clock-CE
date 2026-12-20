@@ -14,6 +14,8 @@
 #include "informational_overlay.hpp"
 #if defined(AAC_BUILD_PROFILE_DEVELOPMENT)
 #include "ws2812_test_pattern.hpp"
+#else
+#include "presentation_demo.hpp"
 #endif
 
 namespace ws2812_display {
@@ -41,6 +43,8 @@ private:
     bool effect_dither_requested_ = false;
 #if !defined(AAC_BUILD_PROFILE_DEVELOPMENT)
     TemporalDitherRefreshSchedule effect_dither_schedule_;
+    presentation_demo::Coordinator prod_demo_;
+    uint32_t observed_prod_demo_generation_ = 0U;
 #endif
 #if defined(AAC_BUILD_PROFILE_DEVELOPMENT)
     ProofModeRefreshTracker proof_mode_refresh_;

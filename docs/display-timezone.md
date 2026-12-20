@@ -1,7 +1,8 @@
 # Display timezone and HH diagnostics
 
-> **Current CE status:** there is no GP6 button or `ZONE` record. The selected
-> zone currently defaults to UTC. HH and TXHH records are emitted by the
+> **Current CE status:** there is no GP6 button or `ZONE` record. Production
+> uses Eastern with contemporary U.S. DST; development defaults to UTC.
+> Authoritative time remains UTC. HH and TXHH records are emitted by the
 > selected PD-2200 backend, in the compact formats documented below. The former
 > button behavior is retained here as historical implementation context.
 

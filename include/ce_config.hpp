@@ -17,6 +17,7 @@
 #endif
 
 namespace ce_config {
+constexpr const char* firmware_version = "AAC-CE 1.0.0";
 enum class BuildProfile : uint8_t { production, development };
 enum class HourFormat : uint8_t { twelve_hour, twenty_four_hour };
 enum class DstRule : uint8_t { none, contemporary_us };

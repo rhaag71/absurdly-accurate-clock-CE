@@ -90,6 +90,10 @@ void Driver::begin(const presentation::State&) {
     effect_dither_schedule_.stop();
     active_dither_mode_ = TemporalDitherMode::off;
     effect_dither_requested_ = false;
+    prod_demo_.reset();
+    observed_prod_demo_generation_ = presentation_demo::controlGeneration();
+    presentation_demo::publishStatus(false, presentation_demo::DemoId::none,
+                                     presentation_demo::DemoId::none);
 #endif
     overlay_frame_initialized_ = false;
     last_holdover_mode_ = informational_overlay::HoldoverIndication::off;
@@ -207,6 +211,27 @@ void Driver::updateFrame(const presentation::State& state, bool force_refresh,
     } else if (active_theme == special_day::Theme::none) {
         (void)special_day::consumeDemoTrigger();
     }
+#else
+    presentation_demo::DemoId start_demo = presentation_demo::DemoId::none;
+    bool stop_demo = false;
+    if (presentation_demo::consumeControl(start_demo, stop_demo)) {
+        if (stop_demo) {
+            demo_triggered = prod_demo_.cancel() || demo_triggered;
+        } else if (start_demo != presentation_demo::DemoId::none) {
+            prod_demo_.start(start_demo, state.now_us);
+            demo_triggered = true;
+        }
+    }
+    const char* live_shown_text =
+        clock_transition_.hasText() ? clock_transition_.text() : text;
+    const int live_shown_x =
+        clock_transition_.hasText() ? clock_transition_.currentX() : centered_x;
+    const presentation_demo::UpdateResult prod_demo_update =
+        prod_demo_.update(valid, live_shown_text, live_shown_x, state.now_us);
+    presentation_demo::publishStatus(prod_demo_.active(),
+                                     prod_demo_.requestedDemo(),
+                                     prod_demo_.activeScene());
+    if (prod_demo_update.changed) demo_triggered = true;
 #endif
 
     if (!force_refresh && !transition.changed && !birthday_update.changed &&
@@ -228,6 +253,13 @@ void Driver::updateFrame(const presentation::State& state, bool force_refresh,
 #endif
     const display_appearance::Rgb effective_color =
         clock_transition_.effectiveClockColor(color);
+#if !defined(AAC_BUILD_PROFILE_DEVELOPMENT)
+    const bool demo_rendered =
+        prod_demo_.active() &&
+        prod_demo_.render(pixels_, background, color, valid, live_shown_text,
+                          live_shown_x);
+    if (!demo_rendered)
+#endif
     if (clock_transition_.primaryBusy() || !clock_transition_.hasText()) {
         clock_transition_.render(pixels_, background, color);
     } else if (birthday_theme_.cakeActive()) {
@@ -316,6 +348,12 @@ void Driver::service(const presentation::State& state) {
     if (demo_changed) observed_demo_generation_ = demo_gen;
     force_refresh = force_refresh || pattern_changed || proof_mode_changed ||
                     demo_changed;
+#else
+    const uint32_t prod_demo_gen = presentation_demo::controlGeneration();
+    if (prod_demo_gen != observed_prod_demo_generation_) {
+        observed_prod_demo_generation_ = prod_demo_gen;
+        force_refresh = true;
+    }
 #endif
 
     const uint32_t overlay_now_us = state.now_us;
@@ -375,9 +413,14 @@ void Driver::service(const presentation::State& state) {
     updateFrame(state, force_refresh, overlay);
     informational_overlay::isolateLevelProof(pixels_, overlay);
     const bool effect_dither_requested =
-        clock_transition_.effectDitherRequested() ||
-        birthday_theme_.ditherRequested() ||
-        holiday_theme_.ditherRequested();
+#if !defined(AAC_BUILD_PROFILE_DEVELOPMENT)
+        (prod_demo_.active() && !prod_demo_.inInterSceneGap())
+            ? prod_demo_.ditherRequested()
+            :
+#endif
+        (clock_transition_.effectDitherRequested() ||
+         birthday_theme_.ditherRequested() ||
+         holiday_theme_.ditherRequested());
     const bool effect_request_changed =
         effect_dither_requested != effect_dither_requested_;
     effect_dither_requested_ = effect_dither_requested;

@@ -1,5 +1,11 @@
 # AAC-CE Engineering Baseline
 
+**v1.0.0 release:** `pico2-ws2812` is the consumer production environment;
+`pico2` remains the STDOUT-only PlatformIO default. See the
+[release notes](release-notes-v1.0.0.md) for accepted limitations and physical
+acceptance still outstanding, and the [resource ledger](ce-resource-ledger.md)
+for current build-derived measurements.
+
 **Purpose:** establish the engineering baseline for the Consumer Edition from the
 repository as it exists, while recording the design context supplied for CE.
 This is documentation only. It does not assert that the proposed CE hardware or
@@ -75,9 +81,9 @@ The current source still determines what is implemented.
 | GP8 for WS2812B data | **Implemented assignment; physical behavior unverified** | Selected WS2812 builds initialize GP8 through PIO. Default builds leave it untouched. It connects through the external HCT541 buffer to panel DIN. |
 | Raw-index framebuffer independent of physical LED ordering | **Implemented driver storage** | A fixed 256-entry RGB buffer (768 bytes) serializes raw indices in increasing order. Logical coordinates use the physically established top-left-start vertical serpentine column mapping documented below. |
 | Development input for display testing | **Implemented specifically for CE** | `pico2-dev` supplies deterministic synthetic NMEA/PPS through the same parsers and timebase before display composition. The WS2812 clock consumes the resulting shared presentation snapshot. |
-| Time formatting and centered layout | **Actual-width centering and unpadded 12-hour formatting implemented** | Format civil time first, measure the active font's actual rendered width, then center every draw on 32 columns using `x = (32 - rendered_width) / 2` with deterministic integer placement. 12-hour presentation omits the leading zero; 24-hour presentation retains two hour digits. The selected build is currently 24-hour. See [Consumer Edition Requirements, Section 5](Consumer-Edition-Requirements#5-12--24-hour-display). |
+| Time formatting and centered layout | **Actual-width centering and unpadded 12-hour formatting implemented** | Format civil time first, measure the active font's actual rendered width, then center every draw on 32 columns using `x = (32 - rendered_width) / 2` with deterministic integer placement. The physical face is fixed at unpadded 12-hour time; other representations can retain two hour digits for 24-hour time. See [Consumer Edition Requirements, Section 5](Consumer-Edition-Requirements#5-12--24-hour-display). |
 | Everyday clock color | **Implemented; physically approved** | Ordinary clock white is logical RGB(255, 255, 220) at brightness 2 and uses the non-dithered renderer. Historical soft white RGB(255, 240, 220) is retained as a palette candidate, not the default. The current light-gray grid plus diffuser is a reported optical change; exact appearance through this stack needs rechecking. Amber RGB(255, 96, 0) at brightness 6 remains a named calibration/reference alternate. Development `color <r> <g> <b>` still supports temporary 0..255 logical values. |
-| Compile-time personalization and development source | **Selected design / approved requirement** | Typed compile-time profile settings and real/simulated input selection are implemented. Production personalization uses compile-time configuration. The development profile supports deterministic simulated GPS/PPS through the shared timing engine. Stage 2C.1 console controls and Stage 2C.2 receiver fault injection are implemented; acquisition/recovery demonstrations and calendar/theme scenarios remain future work. |
+| Compile-time personalization and development source | **Implemented** | Production personalization uses typed compile-time settings. Development uses deterministic simulated GPS/PPS through the shared timing engine, including Stage 2C console and fault controls for acquisition/recovery. Both WS2812 profiles support calendar/theme showcases using separate console implementations. |
 | GPS lock, unsynced, and holdover states | **Implemented specifically for CE; physical extended holdover pending** | `clock_model::Timebase` implements `TimeQuality::{unsynced, locked, holdover, holdover_expired}`, separating time availability (`hasTime()`) from GPS/PPS qualification (`utc_valid`). After qualified GPS/PPS lock is lost, local estimated UTC advances monotonically across 32-bit `micros()` rollovers (anchored in phase to the last qualified PPS) for a continuous 24-hour (`86,400 s`) window. Partial GPS/PPS observations never restart or clear holdover. At 24 hours the engine enters `HOLDOVER_EXPIRED`, continues advancing best-effort unqualified time, and switches pixel (31,3) from the approved 1..8 breathing indicator to a 200 ms / 2.0 s code-8 red beacon until full normal requalification succeeds. Oscillator drift and multi-hour hardware holdover remain unmeasured pending owner burn-in. |
 | Conservative brightness and current limiting | **Brightness implemented; limiter future** | WS2812 brightness is a software appearance control, range 0..255, default 2. The amber RGB(255, 96, 0) plus brightness 6 appearance remains a calibration anchor, not a current limit. No current budget or limiter is implemented or measured. The provisional system target is 5 V / 2 A and requires measured verification. |
 | Optical calibration context | **Earlier stack physically evaluated; current stack reported changed** | The amber RGB(255,96,0) / brightness 6 appearance was previously observed on the BTF-LIGHTING 8x32 panel through a black grid and LCD-derived diffuser. The current stack is reported as a light-gray printed grid plus diffuser; matching appearance has not been reverified after this change. Do not assume optical appearance carries across assemblies. Enclosure, ventilation, thermal behavior, and electrical current remain unmeasured. |
@@ -113,10 +119,10 @@ separate production and development settings, selected by the build profile.
 Production now selects U.S. Eastern (`DisplayZone::eastern`) with automatic
 contemporary U.S. DST (`DstRule::contemporary_us`), while authoritative
 timekeeping remains UTC; development retains UTC as its civil default. The
-WS2812 physical clock face always renders unpadded 12-hour civil time. Birthday
-and holiday lists are empty until user dates are supplied. Brightness/current
-limits and production simulated-input settings are absent; no user data or
-synthetic source is included in production.
+WS2812 physical clock face always renders unpadded 12-hour civil time. Annual
+birthday and holiday occasions are configured at compile time; see the internal
+calendar section below. Production excludes simulated input and development
+controls. The selected brightness is appearance-only, not a current limit.
 
 The development profile compiles without a GPS module attached and uses a
 deterministic simulated source. It starts after display initialization, with
@@ -152,8 +158,8 @@ shared qualification engine remains responsible for accepting or rejecting
 subsequent association and cadence. Stage 2C.1 adds a development-only USB
 monitor/console described below. Stage 2C.2 fault controls originate in the
 simulated receiver and are detailed in the [Consumer Edition requirements](Consumer-Edition-Requirements).
-Acquisition/recovery demonstrations and calendar/theme scenarios remain future
-work.
+Development fault controls exercise acquisition and recovery; special-day demo
+controls are documented below. The production showcase does not inject faults.
 
 ## Development USB monitor and console
 
@@ -233,22 +239,22 @@ compositor are implemented in the presentation layer: background, glyph-mask clo
 overlay paint. Opaque black forces a pixel dark; transparent paint preserves
 the prior layer. Glyph geometry remains independent of palette, compositor,
 and transfer. Global software brightness is an unsigned 0..255 output control,
-default 2; integer nearest
-scaling `(channel * brightness + 127) / 255` produces `(6, 2, 0)` at the
-default. Scaling occurs during GRB
+default 2; integer nearest scaling `(channel * brightness + 127) / 255`.
+The `(6, 2, 0)` result belongs to the amber reference at brightness 6, not
+the ordinary warm-white default. Scaling occurs during GRB
 serialization, leaves framebuffer colors intact, and does not change the
 panel's 5 V supply. Development console commands `brightness` and
 `brightness <0-255>` report/set it. `color` reports logical clock RGB;
 `color <r> <g> <b>` sets temporary development values from 0..255 and a change
 redraws/retransmits the current time. Color remains full-scale upstream of
-global brightness and future output-transfer correction. Invalid UTC clears
-the panel; otherwise a frame is sent when displayed `HH:MM` or logical color
-changes. Transport remains
-bounded to eight words per service and a nonblocking 1 ms latch interval.
-Brightness is an appearance control, not a current limiter. Gamma/perceptual
-correction, separate current-budget limiting, and ambient-light control remain
-future work. Future effects and themes continue to render logical RGB through
-the same output pipeline. The earlier observation of red coloration during
+global brightness and output transfer. Normal unsynced startup shows no time;
+holdover retains estimated time. Scene or overlay changes and effect-dither
+slots can request frames. The earlier eight-word cooperative feeder and its
+1 ms latch are superseded by the PIO-DREQ DMA transport described above.
+Brightness is an appearance control, not a current limiter. The normal clock
+uses identity transfer; selected effects own perceptual dithering. A general
+production transfer curve, electrical current limiting, and ambient-light
+control remain open. The earlier observation of red coloration during
 the blue fill remains recorded but was not investigated.
 
 ### Future WS2812 intensity and output-transfer architecture
@@ -561,44 +567,51 @@ inclusive to `Theme::christmas`. `include/ce_config.hpp` mirrors these dates
 in `ce_config::birthdays` and `ce_config::holidays`. Consumer-facing docs
 intentionally omit the April 22 Easter-egg date.
 
-The Birthday Theme (`include/clock_birthday_theme.hpp`: 2-px striped candles
-with shifting 1-px flames and occasional balloons physically accepted; hourly
-15-col two-tier birthday cake refined to foreground artwork priority over
-overlapping time digits, including its three candles and flames, with no
-negative-space glyph masking) and the three annual holiday themes
-(`include/clock_holiday_theme.hpp`, +112 B production WS2812 driver SRAM, zero
-heap, no extra framebuffer) share the compositor contract: all 8 matrix rows
-are available for holiday artwork, temporary time obscuration by the cake,
-flag, and pumpkin is approved while authoritative timekeeping continues
-uninterrupted, and informational overlays always composite last at their actual
-pixel coordinates:
+The Birthday Theme (`include/clock_birthday_theme.hpp`) and all three annual
+holiday themes (`include/clock_holiday_theme.hpp`) — including the fuller
+Christmas tree, solid 8-row Halloween pumpkin, and foreground artwork priority
+for the birthday cake, waving flag, pumpkin, and Christmas scrolling procession
+— have been **physically accepted by the owner**. All 8 matrix rows are
+available for holiday artwork, temporary time obscuration by featured hourly
+artwork is approved while authoritative timekeeping continues uninterrupted,
+and informational overlays always composite last at their actual pixel
+coordinates.
 
-- **Independence Day (July 4):** Red hours / white colon / blue minutes with
-  adaptive 2-px patriotic side banners (non-dithered); hourly animated waving
-  American flag (`x=7..23`, 7×4 blue canton + twinkling stars + 7 red/white
-  stripes; 1.4 s unfurl, 4.6 s wave, 1.2 s dissolve; foreground over time with
-  no negative-space glyph masking; 110 Hz perceptual dither).
-- **Halloween (October 31):** Orange hours / amber colon / purple minutes on
-  dark background with adaptive spooky purple/orange side wisps (non-dithered);
-  hourly solid orange rounded pumpkin silhouette across all 8 rows (`x=10..20,
-  y=0..7`) with small curved green stalk (`(15,0), (16,0), (15,1)`) and no
-  carved facial features (1.2 s fade-in, 4.8 s hold, 1.2 s dissolve; foreground
-  over time with no negative-space glyph masking; 110 Hz perceptual dither).
-- **Christmas (Dec 24–26 inclusive):** Alternating candy-cane red/white time,
-  adaptive fuller green cone evergreen tree (left: 5 cols `y=3..5` wide or 3
-  cols `y=2..5` wide), adaptive white/icy-blue snowflake (right: 5×5 or 3×5),
-  and 7 independent background snow particles (380–760 ms/row, non-dithered,
-  preserved without reset across Dec 24→25→26 midnights); hourly right-to-left
-  scrolling procession of green Christmas trees and colorful round bulbs
-  (~8.2 s; foreground over overlapping time glyphs with no negative-space
-  masking; 110 Hz perceptual dither).
+### Production USB service and demonstration console
 
-All hourly animations share the 600 ms post-primary defer gap,
-`(month, day, hour)` deduplication, discontinuity suppression, and
-unconditional last-layer informational overlay protection. Development WS2812
-builds expose presentation-only `bday`, `july4`, `halloween`, and `christmas`
-demo commands; physical visual acceptance of the refined cake, tree, pumpkin,
-and flag remains pending owner bench review.
+Implemented in `include/prod_console.hpp`, `src/prod_console.cpp`, and
+`include/presentation_demo.hpp` for production WS2812 builds (`pico2-ws2812`
+and `pico2-ws2812-stdout`), excluded from `pico2` and development builds:
+
+- **Transport & coexistence:** Bounded 1,024 B diagnostic ring (replacing the
+  raw `usb_queue` in production WS2812 builds), 512 B response ring, 64 B input
+  line, incremental drop-free static (`help`) and dynamic (`status`) streaming,
+  Monitor Mode by default, Enter to enter Console Mode (`aac>`), `exit` to
+  return to Monitor Mode (discarding console-era diagnostics). In
+  `pico2-ws2812-stdout`, STDOUT display output automatically goes quiet in
+  Console Mode and yields to pending console responses. Operates normally
+  headless or with an unresponsive host.
+- **Commands:** `help`, `status` (version `AAC-CE 1.0.0`, build identity,
+  UTC & local civil time, timezone & DST state, time quality + holdover
+  elapsed, GPS validity/satellites, PPS presence/lock/RMC phase, watchdog reset
+  flag, and live/demo presentation state — without exposing birthday dates or
+  the Easter egg), `d {6am|noon|6pm|midnight|birthday|july4|halloween|christmas|all|stop}`,
+  bare `d` (demo status), and `exit`. All development-only commands are
+  excluded and rejected cleanly.
+- **Isolated demonstration coordinator:** `presentation_demo::Coordinator`
+  reuses the exact existing transition, birthday, and holiday engines inside
+  isolated demo state while live `clock_transition_`, `birthday_theme_`, and
+  `holiday_theme_` continue tracking real time and genuine scheduled events in
+  the background. Demos hold visual foreground priority without mutating live
+  event histories, automatically restore current live time and calendar theme
+  on completion or `d stop`, keep informational overlays composited last, and
+  fall back to `"12:34"` only for holiday/birthday demo scenes when unsynced
+  indoors. Physical acceptance on the assembled clock remains pending owner
+  bench verification.
+- **Accepted limitation:** Immediate `d stop` requires a responsive USB session.
+  When an unread streamed reply cannot drain, further input waits. The demo is
+  bounded and timing and watchdog servicing continue. See the
+  [production console reference](../README.md#production-usb-service-console).
 
 A separate chain of approximately 3–4 status LEDs remains a valid general
 AAC-CE option for other builds. It is not planned for Dad's current build. An
@@ -637,7 +650,8 @@ different fields to different backends. Drivers must keep each service bounded;
 independent asynchronous cadence and output state belong to each driver. The
 selected consumer hardware remains one WS2812 8x32 Panel; its low-level driver
 and mapping for the observed topology are implemented while final clock
-rendering is physically verified; brightness appearance tuning remains open.
+rendering and the selected ordinary-clock appearance have been physically
+accepted; final assembly and electrical/thermal qualification remain separate.
 
 To add a backend later, implement a concrete type with `begin(const
 presentation::State&)` and `service(const presentation::State&)`;
@@ -692,23 +706,22 @@ transport boundary from verified target documentation/tests.
 - Compile-time personalization is the production direction. `pico2-dev`
   provides simulated GPS/PPS input through the shared timing qualification
   engine and the development-only USB monitor/console. Stage 2C.2 fault
-  injection is implemented in the simulated receiver; animation/theme
-  demonstrations and calendar scenarios remain future work.
+  injection is implemented in the simulated receiver. WS2812 development and
+  production showcases have separate controls and neither bypasses qualification.
 - No physical UI button is in the selected Dad build. Production builds select
   U.S. Eastern (`DisplayZone::eastern`) with automatic contemporary U.S. DST in
   `include/ce_config.hpp` while keeping authoritative timekeeping in UTC;
   development builds retain UTC. The civil-time conversion library continues to
   support all inherited U.S. zones.
-- Holdover policy is approved at 24 hours from the last qualified reference,
-  using the RP2350 local crystal-derived timing estimate. Reacquisition must
-  continuous loss. Any GPS/PPS return must complete all normal qualification
+- Holdover is implemented for 24 hours from detected loss of qualified timing,
+  using an RP2350 local estimate phase-anchored to the last qualified PPS.
+  Any GPS/PPS return must complete all normal qualification
   rules before it clears HOLDOVER or HOLDOVER_EXPIRED and resets that interval.
   At 24 hours enter HOLDOVER_EXPIRED: continue the best available time estimate
   as unqualified, never blank/stop the clock, and flash the red pixel until full
-  requalification; flash cadence remains open. Partial GPS/PPS/satellite
+  requalification; full-duration physical beacon acceptance remains open. Partial GPS/PPS/satellite
   observations do not reset the interval. A reset/power interruption does not
-  preserve holdover. Accuracy is unmeasured; the real state machine is not
-  implemented in inherited firmware.
+  preserve holdover. Holdover drift on the final hardware is unmeasured.
 
 ## Conflicts with the older CE requirements
 
@@ -721,9 +734,9 @@ approved decisions and technical questions that remain open:
 | MCU | — | RP2350/Pico 2 is the sole current target. | **Resolved:** no alternate target is supported or planned. |
 | Settings | Timezone and 12/24-hour mode must persist; brightness/dimming/status may later persist. | Production personalization is compile-time; dev builds will be dedicated. | **Superseded for production personalization:** no profile infrastructure is introduced in Stage 1. User-adjustable settings are not selected. |
 | Displays | Main display is simple room-readable time; secondary 2.25-inch ST7789 TFT is a candidate. | One WS2812B 8×32 RGB panel selected for Dad; VFD remains optional. | **Superseded:** TFT is not selected for Dad's build. Exact composition/status layout remains open. |
-| Holdover | Earlier text required local timing after GPS/PPS loss and visible distinction. | RP2350 crystal-derived estimate for 24 continuous hours after qualified timing is lost; full requalification alone clears it. Expiry keeps best-effort time visible as unqualified and flashes the holdover pixel until requalification. | **Partly resolved:** this policy is documented but not implemented. Accuracy/uncertainty under temperature and supply conditions remains unmeasured; resets do not preserve the estimate. |
+| Holdover | Earlier text required local timing after GPS/PPS loss and visible distinction. | RP2350 crystal-derived estimate for 24 continuous hours after qualified timing is lost; full requalification alone clears it. Expiry keeps best-effort time visible as unqualified and flashes the holdover pixel until requalification. | **Implemented:** accuracy under temperature and supply conditions remains unmeasured; resets do not preserve the estimate. |
 | Network and controls | Network is optional; requirements do not prohibit a physical button. | No Wi-Fi, AAC-Bridge, or physical UI button for Dad's build. | **Resolved:** Stage 1 removes active Bridge and button support from CE. |
-| Display capabilities | Older doc prioritizes simple time and secondary status. | Development provides simulated GPS/PPS input; interactive demos, animation/theme controls, and calendar scenarios remain future work. | **Superseded in part:** scope and priority of production effects/status remain to be defined. |
+| Display capabilities | Older doc prioritizes simple time and secondary status. | The panel implements daily effects, local-calendar themes, final informational overlays, and isolated USB demos. | **Superseded:** the release requirements define precedence and keep presentation separate from timing. |
 
 ## Engineering boundaries and verification
 
@@ -749,10 +762,8 @@ approved decisions and technical questions that remain open:
   procedure establish implementation and a proposed bench check, not proof that
   a CE assembly recovers correctly.
 
-The timing engine, GPS/PPS windows, and real holdover state machine are not
-changed in Stage 1; the 24-hour timing-state requirement remains unimplemented.
-The development holdover visual proof is implemented and physically approved,
-while production indication stays off until a real holdover state exists. The
-dedicated inherited network
-protocol documentation may describe historical AAC behavior; it is not an
-active CE interface after this refactor.
+Stage 1 retained the inherited GPS/PPS windows and implemented the development
+holdover visual proof before real holdover was added. The release drives the
+production pixel from the implemented timebase state; see the verification
+status above. Inherited network protocol documentation remains historical and
+does not describe an active CE interface.

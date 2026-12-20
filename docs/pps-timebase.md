@@ -4,7 +4,9 @@
 > timebase reference. This document also retains some inherited AAC-era display
 > and SPI/TIME_SYNC discussion as historical context; AAC-Bridge/SPI/TIME_SYNC
 > is removed from active CE firmware. The former GP6 zone button is also removed
-> from the selected CE build. Current production CE defaults to UTC.
+> from the selected CE build. Production civil time is Eastern with automatic
+> U.S. DST; the authoritative timebase remains UTC. See [CE holdover](Consumer-Edition-Requirements#3-time-quality-states)
+> for release behavior after loss of qualification.
 
 ## Receiver contract and association
 

@@ -219,3 +219,8 @@ c++ -std=c++11 -Wall -Wextra -Werror -DAAC_BUILD_PROFILE_DEVELOPMENT \
     src/display_time.cpp test/host/special_day_holidays_test.cpp \
     -o "$test_dir/special_day_holidays_development"
 "$test_dir/special_day_holidays_development"
+c++ -std=c++11 -Wall -Wextra -Werror -DAAC_BUILD_PROFILE_PRODUCTION \
+    -DAAC_DISPLAY_WS2812 -I include src/prod_console.cpp src/clock_state.cpp \
+    src/display_time.cpp test/host/prod_console_demo_test.cpp \
+    -o "$test_dir/prod_console_demo"
+"$test_dir/prod_console_demo"

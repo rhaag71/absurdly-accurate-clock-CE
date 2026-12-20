@@ -20,6 +20,11 @@
 #include "ws2812_temporal_dither.hpp"
 #include "ws2812_test_pattern.hpp"
 #endif
+#elif defined(AAC_DISPLAY_WS2812)
+#include "display_time.hpp"
+#include "presentation_demo.hpp"
+#include "prod_console.hpp"
+#include "special_day.hpp"
 #endif
 
 namespace {
@@ -34,6 +39,8 @@ uint32_t last_timebase_poll_us = 0;
 bool timebase_poll_seen = false;
 #if defined(AAC_BUILD_PROFILE_DEVELOPMENT)
 dev_console::Console development_console;
+#elif defined(AAC_DISPLAY_WS2812)
+prod_console::Console production_console;
 #endif
 
 void pollTimebase(const clock_model::Pulse& pulse, uint32_t candidate_us) {
@@ -47,8 +54,9 @@ void pollTimebase(const clock_model::Pulse& pulse, uint32_t candidate_us) {
     timebase.poll(pulse, last_timebase_poll_us);
 }
 
-// Production monitor keeps the inherited bounded asynchronous output queue.
-#if defined(AAC_BUILD_PROFILE_PRODUCTION)
+// Production monitor keeps the inherited bounded asynchronous output queue
+// when no WS2812 production service console is selected.
+#if defined(AAC_BUILD_PROFILE_PRODUCTION) && !defined(AAC_DISPLAY_WS2812)
 char usb_queue[1024];
 uint32_t diagnostic_drops = 0;
 size_t usb_head = 0, usb_tail = 0, usb_used = 0;
@@ -65,6 +73,8 @@ void queueDiagnostic(const char* message) {
 void diagnostic(const char* message) {
 #if defined(AAC_BUILD_PROFILE_DEVELOPMENT)
     development_console.queueDiagnostic(message);
+#elif defined(AAC_DISPLAY_WS2812)
+    production_console.queueDiagnostic(message);
 #else
     queueDiagnostic(message);
 #endif
@@ -72,6 +82,8 @@ void diagnostic(const char* message) {
     if (reset_report.next(watchdog_boot)) {
 #if defined(AAC_BUILD_PROFILE_DEVELOPMENT)
         development_console.queueDiagnostic("RESET=WATCHDOG\r\n");
+#elif defined(AAC_DISPLAY_WS2812)
+        production_console.queueDiagnostic("RESET=WATCHDOG\r\n");
 #else
         queueDiagnostic("RESET=WATCHDOG\r\n");
 #endif
@@ -123,6 +135,9 @@ public:
 #if defined(AAC_BUILD_PROFILE_DEVELOPMENT)
         if (development_console.inConsole()) return display_output::Availability::quiet;
         if (development_console.hasPendingOutput()) return display_output::Availability::blocked;
+#elif defined(AAC_DISPLAY_WS2812)
+        if (production_console.inConsole()) return display_output::Availability::quiet;
+        if (production_console.hasPendingOutput()) return display_output::Availability::blocked;
 #else
         if (usb_used != 0) return display_output::Availability::blocked;
 #endif
@@ -585,6 +600,197 @@ void serviceConsoleInput() {
         development_console.receive(static_cast<char>(received), consoleCommand, nullptr);
     }
 }
+#elif defined(AAC_DISPLAY_WS2812)
+bool streamProdStatusResponse(void*, size_t step, prod_console::Console& console) {
+    const auto& state = timebase.state();
+    char line[112];
+    switch (step) {
+    case 0:
+#if defined(AAC_DISPLAY_STDOUT)
+        snprintf(line, sizeof(line), "Firmware: %s (production, WS2812+STDOUT)",
+                 ce_config::firmware_version);
+#else
+        snprintf(line, sizeof(line), "Firmware: %s (production, WS2812)",
+                 ce_config::firmware_version);
+#endif
+        console.writeLine(line);
+        return true;
+    case 1:
+        if (state.utc_valid) {
+            snprintf(line, sizeof(line),
+                     "UTC: %04u-%02u-%02u %02u:%02u:%02u UTC",
+                     state.utc.year, state.utc.month, state.utc.day,
+                     state.utc.hour, state.utc.minute, state.utc.second);
+            console.writeLine(line);
+        } else if (state.inHoldover()) {
+            const auto& est = state.holdover_utc;
+            snprintf(line, sizeof(line),
+                     "UTC: %04u-%02u-%02u %02u:%02u:%02u UTC (estimated)",
+                     est.year, est.month, est.day, est.hour, est.minute, est.second);
+            console.writeLine(line);
+        } else {
+            console.writeLine("UTC: INVALID / UNSYNCED");
+        }
+        return true;
+    case 2:
+        if (state.hasTime()) {
+            const auto local = presentation::convertUtcForDisplay(
+                state.displayUtc(), ce_config::civil_timezone);
+            snprintf(line, sizeof(line),
+                     "Local: %04u-%02u-%02u %02u:%02u:%02u %s (%s, DST %s)",
+                     local.civil.year, local.civil.month, local.civil.day,
+                     local.civil.hour, local.civil.minute, local.civil.second,
+                     local.label, presentation::zoneName(ce_config::civil_timezone),
+                     local.daylight ? "ON" : "OFF");
+            console.writeLine(line);
+        } else {
+            snprintf(line, sizeof(line), "Local: unavailable (%s)",
+                     presentation::zoneName(ce_config::civil_timezone));
+            console.writeLine(line);
+        }
+        return true;
+    case 3:
+        if (state.inHoldover()) {
+            const unsigned long hours = state.holdover_elapsed_s / 3600UL;
+            const unsigned minutes = static_cast<unsigned>((state.holdover_elapsed_s % 3600UL) / 60UL);
+            const unsigned seconds = static_cast<unsigned>(state.holdover_elapsed_s % 60UL);
+            snprintf(line, sizeof(line),
+                     "Time quality: %s (elapsed %02lu:%02u:%02u / 24:00:00)",
+                     clock_model::timeQualityName(state.quality),
+                     hours, minutes, seconds);
+            console.writeLine(line);
+        } else {
+            snprintf(line, sizeof(line), "Time quality: %s",
+                     clock_model::timeQualityName(state.quality));
+            console.writeLine(line);
+        }
+        return true;
+    case 4:
+        if (state.satellites.valid) {
+            snprintf(line, sizeof(line), "GPS: %s | Satellites: %u",
+                     state.gps_valid ? "valid" : "invalid",
+                     static_cast<unsigned>(state.satellites.used));
+        } else {
+            snprintf(line, sizeof(line), "GPS: %s | Satellites: unavailable",
+                     state.gps_valid ? "valid" : "invalid");
+        }
+        console.writeLine(line);
+        return true;
+    case 5:
+        snprintf(line, sizeof(line), "PPS: %s | Locked: %s | RMC phase: %lu ms",
+                 state.pps_present ? "present" : "absent",
+                 state.pps_locked ? "yes" : "no",
+                 static_cast<unsigned long>(state.rmc_phase_us / 1000UL));
+        console.writeLine(line);
+        return true;
+    case 6:
+        snprintf(line, sizeof(line), "Watchdog reset: %s",
+                 watchdog_boot ? "YES" : "NO");
+        console.writeLine(line);
+        return true;
+    case 7: {
+        const presentation::State current{
+            state, {}, micros(), ce_config::civil_timezone};
+        const auto live_theme = special_day::resolveTheme(current);
+        const char* live_name = live_theme == special_day::Theme::none
+                                    ? "normal"
+                                    : special_day::themeName(live_theme);
+        if (presentation_demo::isDemoActive()) {
+            const auto req = presentation_demo::currentRequestedDemo();
+            const auto scene = presentation_demo::currentActiveScene();
+            if (req == presentation_demo::DemoId::all) {
+                snprintf(line, sizeof(line),
+                         "Presentation: demo all [%s] (live: %s)",
+                         presentation_demo::demoName(scene), live_name);
+            } else {
+                snprintf(line, sizeof(line),
+                         "Presentation: demo %s (live: %s)",
+                         presentation_demo::demoName(scene), live_name);
+            }
+        } else {
+            snprintf(line, sizeof(line), "Presentation: live (%s)", live_name);
+        }
+        console.writeLine(line);
+        return false;
+    }
+    default:
+        return false;
+    }
+}
+
+void prodConsoleCommand(void*, prod_console::Command command,
+                        prod_console::Console& console) {
+    using prod_console::Command;
+    using presentation_demo::DemoId;
+    switch (command) {
+    case Command::status:
+        console.startStream(streamProdStatusResponse, nullptr);
+        break;
+    case Command::demo_status:
+        if (presentation_demo::isDemoActive()) {
+            char line[80];
+            snprintf(line, sizeof(line), "Demo active: %s (scene: %s)",
+                     presentation_demo::demoName(
+                         presentation_demo::currentRequestedDemo()),
+                     presentation_demo::demoName(
+                         presentation_demo::currentActiveScene()));
+            console.writeLine(line);
+        } else {
+            console.writeLine("No demonstration active (live presentation)");
+        }
+        break;
+    case Command::demo_six_am:
+        presentation_demo::requestDemo(DemoId::six_am);
+        console.writeLine("Demo started: 6am sunrise (timebase unchanged)");
+        break;
+    case Command::demo_noon:
+        presentation_demo::requestDemo(DemoId::noon);
+        console.writeLine("Demo started: noon transition (timebase unchanged)");
+        break;
+    case Command::demo_six_pm:
+        presentation_demo::requestDemo(DemoId::six_pm);
+        console.writeLine("Demo started: 6pm evening (timebase unchanged)");
+        break;
+    case Command::demo_midnight:
+        presentation_demo::requestDemo(DemoId::midnight);
+        console.writeLine("Demo started: midnight transition + starfield (timebase unchanged)");
+        break;
+    case Command::demo_birthday:
+        presentation_demo::requestDemo(DemoId::birthday);
+        console.writeLine("Demo started: birthday presentation (timebase unchanged)");
+        break;
+    case Command::demo_july4:
+        presentation_demo::requestDemo(DemoId::july4);
+        console.writeLine("Demo started: Independence Day presentation (timebase unchanged)");
+        break;
+    case Command::demo_halloween:
+        presentation_demo::requestDemo(DemoId::halloween);
+        console.writeLine("Demo started: Halloween presentation (timebase unchanged)");
+        break;
+    case Command::demo_christmas:
+        presentation_demo::requestDemo(DemoId::christmas);
+        console.writeLine("Demo started: Christmas presentation (timebase unchanged)");
+        break;
+    case Command::demo_all:
+        presentation_demo::requestDemo(DemoId::all);
+        console.writeLine("Demo started: full showcase sequence (timebase unchanged)");
+        break;
+    case Command::demo_stop:
+        presentation_demo::requestStop();
+        console.writeLine("Demo stopped; restoring live presentation");
+        break;
+    }
+}
+
+void serviceProdConsoleInput() {
+    for (unsigned i = 0; i < 32 && Serial.available() > 0; ++i) {
+        if (production_console.isStreaming()) break;
+        const int received = Serial.read();
+        if (received < 0) break;
+        production_console.receive(static_cast<char>(received),
+                                   prodConsoleCommand, nullptr);
+    }
+}
 #endif
 
 void discardInputAssociation() {
@@ -675,6 +881,14 @@ void loop() {
         if (!Serial || Serial.availableForWrite() <= 0) break;
         char byte;
         if (!development_console.nextOutput(byte) ||
+            Serial.write(static_cast<uint8_t>(byte)) != 1) break;
+    }
+#elif defined(AAC_DISPLAY_WS2812)
+    serviceProdConsoleInput();
+    for (unsigned i = 0; i < 64; ++i) {
+        if (!Serial || Serial.availableForWrite() <= 0) break;
+        char byte;
+        if (!production_console.nextOutput(byte) ||
             Serial.write(static_cast<uint8_t>(byte)) != 1) break;
     }
 #else

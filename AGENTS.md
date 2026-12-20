@@ -161,8 +161,8 @@ physical verification.
 - For Dad's current WS2812 8x32 build, map local day-of-month 1..31 to
   (0,7)..(30,7), reserve (31,4) for live GPS/PPS/satellite health, and reserve
   (31,3) for actual holdover. Compose these persistent informational pixels
-  after scene, glyph, and decorative layers. Holdover is not implemented in
-  the timebase; keep its production indicator off until a real state exists.
+  after scene, glyph, and decorative layers. Drive the production holdover
+  indicator from the timebase state; leave it off outside holdover and expiry.
   Development `s good|min|bad|off|live` control must keep forced-off distinct
   from returning to live GPS/PPS/satellite input. Holdover proof uses a fixed
   red hue with scalar intensity only. Use stable direct device codes from the
@@ -189,20 +189,22 @@ physical verification.
 ## Timing holdover
 
 A 24-hour continuous holdover window after loss of fully qualified GPS/PPS is
-an approved requirement; the real timing state machine remains unimplemented.
+implemented in `clock_model::Timebase`. The clock advances a local estimate
+phase-anchored to the last qualified PPS.
 Only complete normal GPS/PPS requalification clears HOLDOVER or
 HOLDOVER_EXPIRED and resets the duration; sentences, satellites, isolated PPS,
 or partial qualification do not. At 24 hours, keep advancing/displaying the
 best available estimate as explicitly unqualified, do not blank/stop the clock,
 and enter HOLDOVER_EXPIRED. The on-panel (31,3) indicator is physically
 approved for this build: pure red codes 1..8, cosine breathing over about 5 s
-with an intentional OFF dwell during the trough. It should flash red after
-expiry until full requalification; cadence is open. The (31,4) health pixel
+with an intentional OFF dwell during the trough. At expiry it flashes red at
+code 8 for 200 ms every 2 seconds until full requalification. The (31,4) health pixel
 continues to report external-source health and may remain red in both states.
-The visual development proof exists; production indication remains inactive
-until the real state is implemented. Holdover cannot survive power loss without
+The development visual proof remains separate from production. Short-duration
+holdover and reacquisition are physically accepted; full-duration physical
+expiry and beacon verification remain open. Holdover cannot survive power loss without
 an independent persistent time reference and cannot be claimed at cold startup.
-Do not implement the state machine without an authorized task.
+Do not change the state machine without an authorized task.
 
 ## Development console
 
