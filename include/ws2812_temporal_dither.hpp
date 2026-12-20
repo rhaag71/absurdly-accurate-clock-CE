@@ -258,7 +258,13 @@ class TemporalDitherRefreshSchedule {
     }
     addSaturated(frames_started_, 1U);
   }
+#else
+  // Clear pending state on DMA launch so production effect dithering remains
+  // paced to the 110 Hz interval grid without carrying development telemetry.
+  void recordFrameStart(uint32_t = 0U) { pending_ = false; }
+#endif
 
+#if defined(AAC_BUILD_PROFILE_DEVELOPMENT)
   struct Statistics {
     uint16_t rate_hz = temporal_dither_default_rate_hz;
     uint32_t interval_us = 1000000U / temporal_dither_default_rate_hz;

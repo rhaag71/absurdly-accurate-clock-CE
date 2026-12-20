@@ -39,9 +39,27 @@ struct CalendarDates {
     size_t count;
 };
 
-// Personal dates are intentionally empty until supplied by the user.
-constexpr CalendarDates birthdays = {nullptr, 0};
-constexpr CalendarDates holidays = {nullptr, 0};
+// Annual recurring birthday dates (local civil calendar): Feb 28, Apr 22
+// (Easter egg), and Sep 8.
+constexpr CalendarDate birthday_list[] = {
+    {2, 28},
+    {4, 22},
+    {9, 8},
+};
+constexpr CalendarDates birthdays = {
+    birthday_list, sizeof(birthday_list) / sizeof(birthday_list[0])};
+
+// Annual recurring holiday dates (local civil calendar): Jul 4, Oct 31, and
+// Dec 24-26 inclusive.
+constexpr CalendarDate holiday_list[] = {
+    {7, 4},
+    {10, 31},
+    {12, 24},
+    {12, 25},
+    {12, 26},
+};
+constexpr CalendarDates holidays = {
+    holiday_list, sizeof(holiday_list) / sizeof(holiday_list[0])};
 
 struct AppearanceDefaults {
     Theme theme;
@@ -75,7 +93,7 @@ constexpr SimulatedGpsPpsDefaults simulated_gps_pps = {
     true, 1767225600LL, 1000000, 200000, 20000,
 };
 constexpr ProfileSettings production_settings = {
-    presentation::DisplayZone::utc, DstRule::contemporary_us,
+    presentation::DisplayZone::eastern, DstRule::contemporary_us,
     HourFormat::twenty_four_hour, birthdays, holidays, appearance,
 };
 constexpr ProfileSettings development_settings = {
@@ -87,7 +105,7 @@ constexpr bool development_profile_allows_simulated_input = true;
 constexpr bool simulated_input_implemented = true;
 #else
 constexpr ProfileSettings production_settings = {
-    presentation::DisplayZone::utc, DstRule::contemporary_us,
+    presentation::DisplayZone::eastern, DstRule::contemporary_us,
     HourFormat::twenty_four_hour, birthdays, holidays, appearance,
 };
 constexpr ProfileSettings active_settings = production_settings;

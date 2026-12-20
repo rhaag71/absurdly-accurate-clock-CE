@@ -8,10 +8,10 @@
 // authoritative snapshot for the primary 5x7 clock glyph masks.
 namespace clock_text_renderer {
 inline bool formatHHMM(const presentation::State& state, char (&text)[6]) {
-    if (!state.clock.utc_valid) return false;
+    if (!state.clock.hasTime()) return false;
 
     const presentation::DisplayTime local =
-        presentation::convertUtcForDisplay(state.clock.utc, state.zone);
+        presentation::convertUtcForDisplay(state.clock.displayUtc(), state.zone);
     unsigned hour = local.civil.hour;
     // The WS2812 clock face is a consumer 12-hour display in every profile.
     // Keep UTC and any other 24-hour representations in state/diagnostics.

@@ -15,6 +15,7 @@ enum class Health : uint8_t { off, green, amber, red };
 // Values are part of the development-console command contract.
 enum class HealthProof : uint8_t { live, good, minimum, bad, off };
 enum class HoldoverProof : uint8_t { live, on };
+enum class HoldoverIndication : uint8_t { off, breathing, expired_beacon };
 
 struct ProofOverrides {
     HealthProof health = HealthProof::live;
@@ -105,6 +106,20 @@ inline bool holdoverActive(bool actual_holdover,
            (proof.holdover == HoldoverProof::live && actual_holdover);
 }
 
+inline HoldoverIndication holdoverIndication(const presentation::State& state,
+                                             const ProofOverrides& proof = {}) {
+    if (proof.holdover == HoldoverProof::on) {
+        return HoldoverIndication::breathing;
+    }
+    if (state.clock.quality == clock_model::TimeQuality::holdover) {
+        return HoldoverIndication::breathing;
+    }
+    if (state.clock.quality == clock_model::TimeQuality::holdover_expired) {
+        return HoldoverIndication::expired_beacon;
+    }
+    return HoldoverIndication::off;
+}
+
 // Codes below 3 produced a clunky low-level plateau in physical tests. Collapse
 // that part of the cosine envelope to an intentional off dwell, then use codes
 // 1..8, shifted down while retaining all eight active levels.
@@ -113,6 +128,39 @@ constexpr uint8_t holdover_min_intensity = 1;
 constexpr uint8_t holdover_max_intensity = 8;
 constexpr uint32_t holdover_period_us = 5000000;
 constexpr uint32_t holdover_redraw_interval_us = 10000;
+
+// Restrained HOLDOVER_EXPIRED warning beacon (first-pass tuning within the
+// documented 150-250 ms flash / 1.5-2.5 s repeat bounds; physically unverified).
+constexpr uint32_t holdover_beacon_period_us = 2000000;
+constexpr uint32_t holdover_beacon_flash_us = 200000;
+constexpr uint8_t holdover_beacon_intensity = holdover_max_intensity;
+
+class BeaconAnimator {
+public:
+    void reset(uint32_t now_us) {
+        last_us_ = now_us;
+        phase_us_ = 0;
+        initialized_ = true;
+    }
+    uint8_t update(uint32_t now_us) {
+        if (!initialized_) reset(now_us);
+        else {
+            phase_us_ = static_cast<uint32_t>(
+                (static_cast<uint64_t>(phase_us_) + (now_us - last_us_)) %
+                holdover_beacon_period_us);
+            last_us_ = now_us;
+        }
+        return level();
+    }
+    uint8_t level() const {
+        return phase_us_ < holdover_beacon_flash_us
+            ? holdover_beacon_intensity : 0;
+    }
+private:
+    uint32_t last_us_ = 0;
+    uint32_t phase_us_ = 0;
+    bool initialized_ = false;
+};
 
 class BreathingAnimator {
 public:
@@ -166,9 +214,9 @@ inline Frame makeFrame(const presentation::State& state,
     if (proof.day != 0) {
         result.has_day = true;
         result.day = proof.day;
-    } else if (state.clock.utc_valid) {
+    } else if (state.clock.hasTime()) {
         const auto local = presentation::convertUtcForDisplay(
-            state.clock.utc, state.zone);
+            state.clock.displayUtc(), state.zone);
         result.has_day = local.civil.day >= 1 && local.civil.day <= 31;
         result.day = result.has_day ? local.civil.day : 0;
     }

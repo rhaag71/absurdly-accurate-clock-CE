@@ -90,11 +90,14 @@ Partial observations never reset the 24-hour interval. Successful
 requalification returns to LOCKED, clears the expired/holdover condition, and
 restores the live health presentation.
 
-This state machine and 24-hour transition are requirements, not implemented
-behavior. The inherited AAC timing engine invalidates UTC on reference loss and
-does not extrapolate local time. Accuracy during future holdover depends on the
-Pico 2 oscillator and operating conditions; no guaranteed accuracy may be
-claimed without measurement.
+This state machine and 24-hour transition are **implemented** in
+`clock_model::Timebase` (`TimeQuality::unsynced`, `locked`, `holdover`,
+`holdover_expired`), separating time availability (`hasTime()`) from GPS/PPS
+qualification (`utc_valid`) and advancing local estimated UTC across 32-bit
+monotonic timer rollovers. Accuracy during holdover depends on the Pico 2
+oscillator and operating conditions; no guaranteed accuracy may be claimed
+without physical measurement. Extended hardware holdover verification remains
+pending owner burn-in testing.
 
 ---
 
@@ -466,13 +469,16 @@ Holdover pixel semantics:
   in HOLDOVER_EXPIRED; displayed time remains best-effort and unqualified. The
   intended character is mostly OFF with a brief restrained red flash, not a
   frantic blink. Initial physical-tuning bounds are approximately 150–250 ms
-  flash duration and a 1.5–2.5 second repeat period; no exact cadence is frozen.
-  This beacon is future, physically unverified behavior.
+  flash duration and a 1.5–2.5 second repeat period; first-pass firmware uses
+  a 200 ms ON flash every 2.0 s at pure-red device code 8 (90% OFF). Exact
+  cadence remains physically unverified and tunable.
 
-The visual development proof (`h on` / `h off`) exists. The real holdover
-state/timer and HOLDOVER_EXPIRED behavior do not exist in firmware, so
-production holdover indication remains inactive. Proof controls do not change
-the authoritative timing state.
+The real holdover state/timer, 24-hour expiration transition, and beacon
+animator are implemented in firmware and wired to pixel (31,3) in both
+production and development WS2812 builds; extended physical holdover and
+expiration-beacon observation remain pending owner bench/burn-in testing. The
+visual development proof (`h on` / `h off`) remains available for bench checks
+and never changes authoritative timing state.
 
 Current presentation RGB values are calendar blue (0,0,255), approved health
 green (0,255,32), health amber (255,128,0), and muted health red (160,32,40).
@@ -642,12 +648,12 @@ presentation effects may build on the same separation.
 ### Time-event effect hierarchy
 
 **Approved presentation behavior.** The minimal civil-time event resolver,
-ordinary-hour dissolve, SixPM effect, first-pass SixAM sunrise, and first-pass
-Noon effect are implemented. SixPM is physically tuned; its amber fade-back
-still needs later correction. The corrected SixAM colors and choreography
-await hardware retest. The first Noon implementation was physically tested;
-its mostly left/right split prompted the radial-trajectory and hot-color
-correction, which now awaits hardware retest. Midnight remains planned.
+ordinary-hour dissolve, and all four daily transitions — SixAM, Noon, SixPM,
+and Midnight (including its 00:00–00:04 restrained starfield) — are
+implemented and **physically accepted by the owner**. No further visual
+changes to those transitions are requested. The earlier SixPM amber fade-back
+concern is superseded by owner acceptance of the current implementation, not
+by a separate color-path correction.
 Presentation conceptually
 separates five decisions:
 
@@ -808,13 +814,35 @@ changed, then settle.
   a mutation of the configured base color. All phases are nonblocking and
   affect time glyphs only; informational overlays remain independently
   composed. SixPM suppresses ordinary dissolve and recenter.
-- **12:00 AM / midnight:** collapse or remove outgoing `11:59` into darkness,
-  allow a brief dark/blackout moment, then reveal `12:00` at `12:00`'s final
-  centered position, absorbing the observed centering change inside the
-  primary choreography. Settle there; do not append the ordinary recenter
-  slide. After settle, run a black/off sweep. Black is opaque logical
-  RGB(0,0,0), not transparent/no-op. Exact choreography and timing remain
-  subject to physical tuning.
+- **12:00 AM / midnight (implemented; physically accepted):** trigger only on the genuine
+  civil rollover `23:59`→`00:00`, physically `11:59 PM`→`12:00 AM`. Startup at
+  `00:00` or an arbitrary jump does not trigger it. The old `11:59` collapses
+  inward and quietly disappears into darkness, followed by an intentional
+  1000–1500 ms blackout. During that interval, the final centered `12:00` mask
+  may be prepared internally as black/off; that is an implementation state,
+  not a separate visible black-time beat. The first visible scanner moves
+  RIGHT→LEFT across the actual `12:00` glyph, only scanning and not leaving
+  permanent paint. It holds at the visual LEFT edge for approximately
+  300–500 ms. The second sweep moves LEFT→RIGHT and permanently paints the
+  actual glyph pixels in normal warm white `RGB(255,255,220)`. It finishes at
+  the actual-width centered position and settles there. The transition owns
+  the observed centering change; no ordinary hourly dissolve or recenter slide
+  runs before, during, or after it. Settled warm white uses the ordinary
+  non-dithered renderer.
+
+  After the main reveal, a restrained starfield may run from `00:00` through
+  `00:04` and is fully removed at `00:05`. Its design target is roughly 3–7
+  faint active stars at a time: a sparse night sky, not sparkle, noise, or
+  confetti. Most stars may slowly breathe; occasional subtle twitch/pulse and
+  fade-out/replacement are possible. Avoid synchronized blinking, regular
+  rows/columns, dense shimmer, and bright points that compete with the time.
+  Keep stars in background/unused pixels and mask activity out of the `12:00`
+  glyph. Deterministic pseudo-random placement is acceptable if it appears
+  irregular and remains bounded. Starfield timing and any dither request are
+  not frozen: active color animation may use effect-owned perceptual dithering
+  at 110 Hz if useful, while settled normal white remains non-dithered and
+  star motion must remain subtle and free of visible flicker. Basic dithering
+  is not part of production Midnight behavior.
 
 For example, noon must not accidentally combine dissolve, recenter, noon
 explosion, a sweep, and an unrelated effect. The noon primary transition owns
@@ -826,7 +854,7 @@ A **primary transition** defines how the old displayed time becomes the new
 displayed time: dissolve, explode/reassemble, falling-block assembly, or
 midnight collapse/reveal. An **after-effect** is a short accent that begins
 only after the new time is settled and correct: the blue morning sweep, amber
-evening sweep, black midnight sweep, or a future approved noon accent.
+evening sweep, midnight starfield, or a future approved noon accent.
 After-effects do not compete with or run concurrently with primary transitions
 unless a later reviewed design explicitly changes that rule.
 
@@ -853,6 +881,57 @@ actual-width centered position. Persistent calendar, timing-health, and
 holdover pixels retain their later overlay priority. Other candidate effects
 such as scroll, trails, glow, particles, and swirl remain unselected and
 unimplemented.
+
+**Special-day architecture, Birthday Theme (physically accepted), and Holiday
+Themes (implemented; pending physical visual evaluation):**
+`include/special_day.hpp` implements a display-independent annual calendar
+resolver keyed strictly on the displayed local civil date
+(`presentation::convertUtcForDisplay`, supporting EST/EDT boundaries, DST,
+holdover, and requalification). The public annual schedule covers February 28
+(Mardell's birthday), July 4 (Independence Day), September 8 (Dad's birthday),
+October 31 (Halloween), and December 24–26 inclusive (Christmas, continuous
+across consecutive midnights).
+
+`include/clock_birthday_theme.hpp` implements the shared Birthday Theme for
+the 32×8 WS2812 matrix (physically accepted 2-pixel-wide striped candles with
+1-pixel independently shifting flames and occasional balloons at `:12`, `:28`,
+and `:45`; refined compact 15-column two-tier hourly birthday cake where cake
+artwork, including its candles and flames, takes priority over overlapping
+time glyphs with no negative-space glyph masking).
+
+`include/clock_holiday_theme.hpp` implements the three annual holiday themes
+on the same WS2812 compositor and arbitration contract (all 8 matrix rows are
+available for holiday artwork while calendar, health, and holdover markers
+always composite last at their actual pixel coordinates):
+
+- **Independence Day (July 4):** All-day patriotic red/white/blue time glyphs
+  with adaptive 2-pixel patriotic side banners (non-dithered); hourly animated
+  waving American flag (`x=7..23`, blue canton with twinkling stars, 7
+  alternating red/white stripes, unfurl/wave/dissolve ~7.2 s, foreground over
+  overlapping time glyphs with no negative-space masking, 110 Hz perceptual
+  dithering).
+- **Halloween (October 31):** All-day dark orange/purple time presentation
+  with adaptive spooky purple/orange side wisps (non-dithered); hourly solid
+  orange rounded pumpkin silhouette with small green stalk across all 8 rows
+  (`x=10..20, y=0..7`, fade-in/hold/dissolve ~7.2 s, foreground over
+  overlapping time glyphs with no negative-space masking, 110 Hz perceptual
+  dithering).
+- **Christmas (December 24–26 inclusive):** All-day candy-cane alternating
+  red/white time glyphs, adaptive fuller green cone-shaped evergreen tree on
+  the left (wider boughs extended upward by one row), adaptive white/icy-blue
+  snowflake on the right, and continuous independent gentle snowfall across
+  background pixels (7 particles with varied speeds and positions,
+  non-dithered, preserved continuously across Dec 24→25→26 midnights); hourly
+  right-to-left scrolling procession of green Christmas trees and colorful
+  red/blue/gold/white round bulbs (~8.2 s, foreground over overlapping time
+  glyphs with no negative-space masking, 110 Hz perceptual dithering).
+
+All holiday hourly celebrations defer behind active primary transitions with a
+600 ms settle gap, deduplicate per `(month, day, hour)`, suppress catch-up
+triggers on startup or requalification discontinuities, and preserve
+informational overlay priority. Development WS2812 builds expose presentation-only
+`bday`, `july4`, `halloween`, and `christmas` demo commands; production builds
+compile demo state to inert no-ops.
 
 ### Clock glyph shape and paint semantics
 
@@ -1136,11 +1215,15 @@ On a cold boot:
 4. Remain UNSYNCED until the existing qualification rules establish
    authoritative UTC.
 5. Enter LOCKED state.
-6. HOLDOVER is required after loss of previously qualified authority for 24
+6. HOLDOVER is active after loss of previously qualified authority for 24
    continuous hours, measured from loss. Only complete GPS/PPS requalification
-   clears the condition. Then enter HOLDOVER_EXPIRED, keep displaying/counting
-   best-effort time as unqualified, and flash the holdover pixel until full
-   requalification. The state machine is not implemented.
+   clears the condition. At 24 hours the timebase enters HOLDOVER_EXPIRED,
+   continues advancing and displaying best-effort time as unqualified, and
+   drives the red expiration beacon on pixel (31,3) until full requalification.
+   Short-duration real-world holdover, status indicators, and automatic
+   requalification have been physically validated by the owner; the full
+   24-hour expiration boundary is verified by accelerated automated host tests,
+   and extended 24-hour physical burn-in remains pending.
 
 Do not manufacture apparently valid wall-clock time before first
 synchronization.

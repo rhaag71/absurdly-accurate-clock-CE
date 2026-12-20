@@ -10,17 +10,16 @@
 #include "display_selection.hpp"
 #include "display_output.hpp"
 #include "presentation_state.hpp"
+#if defined(AAC_BUILD_PROFILE_DEVELOPMENT)
+#include "dev_console.hpp"
 #if defined(AAC_DISPLAY_WS2812)
 #include "display_transfer.hpp"
 #include "informational_overlay.hpp"
+#include "special_day.hpp"
 #include "ws2812_clock_color.hpp"
-#include "ws2812_test_pattern.hpp"
-#if defined(AAC_BUILD_PROFILE_DEVELOPMENT)
 #include "ws2812_temporal_dither.hpp"
+#include "ws2812_test_pattern.hpp"
 #endif
-#endif
-#if defined(AAC_BUILD_PROFILE_DEVELOPMENT)
-#include "dev_console.hpp"
 #endif
 
 namespace {
@@ -80,6 +79,8 @@ void diagnostic(const char* message) {
 }
 void reportTransitions() {
     static bool gps = false, locked = false;
+    static clock_model::TimeQuality last_quality = clock_model::TimeQuality::unsynced;
+    static uint32_t last_holdover_elapsed_s = 0;
     const auto& state = timebase.state();
     if (state.gps_valid && !gps) diagnostic("RMC UTC data acquired\r\n");
     if (!state.gps_valid && gps) diagnostic("RMC UTC data lost\r\n");
@@ -91,6 +92,26 @@ void reportTransitions() {
         diagnostic(message);
     }
     if (!state.pps_locked && locked) diagnostic("PPS synchronization lost\r\n");
+    if (state.quality != last_quality) {
+        if (state.quality == clock_model::TimeQuality::holdover) {
+            diagnostic("Timing: HOLDOVER entered (estimated UTC active)\r\n");
+        } else if (state.quality == clock_model::TimeQuality::holdover_expired) {
+            diagnostic("Timing: HOLDOVER_EXPIRED (24h reached; best-effort unqualified UTC)\r\n");
+        } else if (state.quality == clock_model::TimeQuality::locked &&
+                   (last_quality == clock_model::TimeQuality::holdover ||
+                    last_quality == clock_model::TimeQuality::holdover_expired)) {
+            char message[112];
+            const unsigned long hours = last_holdover_elapsed_s / 3600UL;
+            const unsigned minutes = static_cast<unsigned>((last_holdover_elapsed_s % 3600UL) / 60UL);
+            const unsigned seconds = static_cast<unsigned>(last_holdover_elapsed_s % 60UL);
+            snprintf(message, sizeof(message),
+                     "Timing: REQUALIFIED from holdover (elapsed %02lu:%02u:%02u); GPS/PPS locked\r\n",
+                     hours, minutes, seconds);
+            diagnostic(message);
+        }
+        last_quality = state.quality;
+    }
+    if (state.inHoldover()) last_holdover_elapsed_s = state.holdover_elapsed_s;
     gps = state.gps_valid;
     locked = state.pps_locked;
 }
@@ -142,6 +163,10 @@ display_selection::Selected display{ws2812_display::Driver{}};
 uint32_t last_service_us = 0;
 bool discard_rx = true; // Startup delays buffered bytes without arrival timestamps.
 clock_model::Reception reception;
+#if defined(AAC_GPS_ACQ_DIAG)
+uint32_t loop_stall_count = 0;
+uint32_t last_acq_diag_ms = 0;
+#endif
 
 #if defined(AAC_BUILD_PROFILE_DEVELOPMENT)
 #if defined(AAC_DISPLAY_WS2812)
@@ -177,16 +202,18 @@ void writePresentationStatus(dev_console::Console& console) {
     console.writeLine(line);
 }
 
-void writeCharacterizationStatus(dev_console::Console& console) {
-    writeTransferStatus(console);
-    writePatternStatus(console);
-    writePresentationStatus(console);
-    const auto color = ws2812_display::clockColor();
-    char line[64];
-    snprintf(line, sizeof(line), "Logical clock RGB: %u %u %u",
-             static_cast<unsigned>(color.red),
-             static_cast<unsigned>(color.green),
-             static_cast<unsigned>(color.blue));
+void writeBirthdayStatus(dev_console::Console& console) {
+    const presentation::State current{
+        timebase.state(), {}, micros(), ce_config::civil_timezone};
+    const auto live_theme = special_day::resolveTheme(current);
+    const auto demo_mode = special_day::demoMode();
+    const auto active_theme = special_day::effectiveTheme(live_theme, demo_mode);
+    char line[96];
+    snprintf(line, sizeof(line),
+             "Special day: demo=%s live=%s active=%s",
+             special_day::demoModeName(demo_mode),
+             special_day::themeName(live_theme),
+             special_day::themeName(active_theme));
     console.writeLine(line);
 }
 #endif
@@ -201,6 +228,123 @@ void restartSimulator(int64_t utc_seconds) {
     input.startAt(micros(), utc_seconds);
     last_timebase_poll_us = 0;
     timebase_poll_seen = false;
+}
+
+bool streamStatusResponse(void*, size_t step, dev_console::Console& console) {
+    const auto& state = timebase.state();
+    char line[96];
+    switch (step) {
+    case 0:
+        console.writeLine("Input source: SIMULATED");
+        return true;
+    case 1:
+        if (state.utc_valid) {
+            snprintf(line, sizeof(line),
+                     "Authoritative UTC: %04u-%02u-%02u %02u:%02u:%02u UTC",
+                     state.utc.year, state.utc.month, state.utc.day,
+                     state.utc.hour, state.utc.minute, state.utc.second);
+            console.writeLine(line);
+        } else if (state.inHoldover()) {
+            const auto& est = state.holdover_utc;
+            snprintf(line, sizeof(line),
+                     "Estimated UTC: %04u-%02u-%02u %02u:%02u:%02u UTC (not GPS/PPS-qualified)",
+                     est.year, est.month, est.day, est.hour, est.minute, est.second);
+            console.writeLine(line);
+        } else {
+            console.writeLine("Authoritative UTC: INVALID / UNSYNCED");
+        }
+        return true;
+    case 2:
+        if (state.utc_valid) {
+            console.writeLine("Timing: LOCKED (GPS/PPS-qualified)");
+        } else if (state.inHoldover()) {
+            const unsigned long hours = state.holdover_elapsed_s / 3600UL;
+            const unsigned minutes = static_cast<unsigned>((state.holdover_elapsed_s % 3600UL) / 60UL);
+            const unsigned seconds = static_cast<unsigned>(state.holdover_elapsed_s % 60UL);
+            snprintf(line, sizeof(line),
+                     "Timing: %s elapsed %02lu:%02u:%02u (24:00:00 window)",
+                     clock_model::timeQualityName(state.quality),
+                     hours, minutes, seconds);
+            console.writeLine(line);
+        } else {
+            console.writeLine(state.pps_present || state.gps_valid
+                ? "Timing: ACQUIRING (simulated input)"
+                : "Timing: UNSYNCED");
+        }
+        return true;
+    case 3:
+        snprintf(line, sizeof(line),
+                 "quality=%s gps_valid=%u pps_present=%u pps_locked=%u utc_valid=%u",
+                 clock_model::timeQualityName(state.quality),
+                 state.gps_valid, state.pps_present, state.pps_locked, state.utc_valid);
+        console.writeLine(line);
+        return true;
+    case 4: {
+        uint32_t sampled_us = micros();
+        const auto pulse = input.snapshot(sampled_us);
+        snprintf(line, sizeof(line), "PPS sequence: %lu",
+                 static_cast<unsigned long>(pulse.sequence));
+        console.writeLine(line);
+        snprintf(line, sizeof(line), "RMC status=%c completion phase=%lu us",
+                 state.rmc_status, static_cast<unsigned long>(state.rmc_phase_us));
+        console.writeLine(line);
+        return true;
+    }
+    case 5:
+        if (state.satellites.valid) {
+            snprintf(line, sizeof(line), "Satellites used: %u", state.satellites.used);
+            console.writeLine(line);
+        } else {
+            console.writeLine("Satellite status: unavailable");
+        }
+        return true;
+    case 6:
+        if (input.receiverUtcValid()) {
+            const auto receiver_utc = clock_model::fromUnix(input.receiverUtcSeconds());
+            snprintf(line, sizeof(line),
+                     "Synthetic receiver label: %04u-%02u-%02u %02u:%02u:%02u UTC",
+                     receiver_utc.year, receiver_utc.month, receiver_utc.day,
+                     receiver_utc.hour, receiver_utc.minute, receiver_utc.second);
+            console.writeLine(line);
+        } else {
+            console.writeLine("Synthetic receiver label: waiting for first PPS");
+        }
+        return true;
+    case 7:
+        snprintf(line, sizeof(line), "Diagnostic bytes dropped: %lu",
+                 static_cast<unsigned long>(development_console.diagnosticBytesDropped()));
+        console.writeLine(line);
+        snprintf(line, sizeof(line), "Console response bytes dropped: %lu",
+                 static_cast<unsigned long>(development_console.responseBytesDropped()));
+        console.writeLine(line);
+#if defined(AAC_DISPLAY_WS2812)
+        return true;
+    case 8:
+        writeTransferStatus(console);
+        return true;
+    case 9:
+        writePatternStatus(console);
+        return true;
+    case 10:
+        writePresentationStatus(console);
+        {
+            const auto color = ws2812_display::clockColor();
+            snprintf(line, sizeof(line), "Logical clock RGB: %u %u %u",
+                     static_cast<unsigned>(color.red),
+                     static_cast<unsigned>(color.green),
+                     static_cast<unsigned>(color.blue));
+            console.writeLine(line);
+        }
+        return true;
+    case 11:
+        writeBirthdayStatus(console);
+        return false;
+#else
+        return false;
+#endif
+    default:
+        return false;
+    }
 }
 
 void consoleCommand(void*, dev_console::Command command, int64_t utc_seconds,
@@ -309,6 +453,67 @@ void consoleCommand(void*, dev_console::Command command, int64_t utc_seconds,
         ws2812_display::setTestPattern(ws2812_display::TestPattern::clock);
         informational_overlay::setDayProof(static_cast<uint8_t>(utc_seconds));
         console.writeLine("Calendar marker proof updated (timebase unchanged)");
+    } else if (command == dev_console::Command::birthday_status) {
+        writeBirthdayStatus(console);
+    } else if (command == dev_console::Command::birthday_set) {
+        if (utc_seconds == 0) {
+            special_day::setDemoMode(special_day::DemoMode::live);
+            console.writeLine("Birthday demo: LIVE calendar mode (timebase unchanged)");
+        } else if (utc_seconds == 1) {
+            ws2812_display::setTestPattern(ws2812_display::TestPattern::clock);
+            ws2812_display::setProofMode(ws2812_display::ProofMode::normal);
+            special_day::setDemoMode(special_day::DemoMode::birthday);
+            console.writeLine("Birthday demo: ON (persistent candles; timebase unchanged)");
+        } else if (utc_seconds == 2) {
+            ws2812_display::setTestPattern(ws2812_display::TestPattern::clock);
+            ws2812_display::setProofMode(ws2812_display::ProofMode::normal);
+            special_day::requestDemoTrigger(special_day::DemoTrigger::birthday_cake);
+            console.writeLine("Birthday demo: CAKE triggered (returns to candles; timebase unchanged)");
+        } else if (utc_seconds == 3) {
+            ws2812_display::setTestPattern(ws2812_display::TestPattern::clock);
+            ws2812_display::setProofMode(ws2812_display::ProofMode::normal);
+            special_day::requestDemoTrigger(special_day::DemoTrigger::birthday_balloons);
+            console.writeLine("Birthday demo: BALLOONS triggered (returns to candles; timebase unchanged)");
+        } else if (utc_seconds == 4) {
+            special_day::setDemoMode(special_day::DemoMode::off);
+            console.writeLine("Birthday demo: OFF (normal presentation; timebase unchanged)");
+        }
+        writeBirthdayStatus(console);
+    } else if (command == dev_console::Command::july4_set ||
+               command == dev_console::Command::halloween_set ||
+               command == dev_console::Command::christmas_set) {
+        const bool is_j4 = command == dev_console::Command::july4_set;
+        const bool is_hw = command == dev_console::Command::halloween_set;
+        if (utc_seconds == 0) {
+            special_day::setDemoMode(special_day::DemoMode::live);
+            console.writeLine("Holiday demo: LIVE calendar mode (timebase unchanged)");
+        } else if (utc_seconds == 4) {
+            special_day::setDemoMode(special_day::DemoMode::off);
+            console.writeLine("Holiday demo: OFF (normal presentation; timebase unchanged)");
+        } else {
+            ws2812_display::setTestPattern(ws2812_display::TestPattern::clock);
+            ws2812_display::setProofMode(ws2812_display::ProofMode::normal);
+            if (utc_seconds == 1) {
+                special_day::setDemoMode(
+                    is_j4 ? special_day::DemoMode::independence_day
+                          : (is_hw ? special_day::DemoMode::halloween
+                                   : special_day::DemoMode::christmas));
+                console.writeLine(
+                    is_j4 ? "July 4 demo: ON (patriotic presentation; timebase unchanged)"
+                          : (is_hw ? "Halloween demo: ON (orange/purple presentation; timebase unchanged)"
+                                   : "Christmas demo: ON (tree, snowflake, snowfall; timebase unchanged)"));
+            } else if (utc_seconds == 2) {
+                special_day::requestDemoTrigger(
+                    is_j4 ? special_day::DemoTrigger::july4_flag
+                          : (is_hw ? special_day::DemoTrigger::halloween_pumpkin
+                                   : special_day::DemoTrigger::christmas_scroll));
+                console.writeLine(
+                    is_j4 ? "July 4 demo: FLAG triggered (timebase unchanged)"
+                          : (is_hw ? "Halloween demo: PUMPKIN triggered (timebase unchanged)"
+                                   : "Christmas demo: SCROLL triggered (timebase unchanged)"));
+            }
+        }
+        writeBirthdayStatus(console);
     } else if (command == dev_console::Command::color_status ||
                command == dev_console::Command::color_set) {
         if (command == dev_console::Command::color_set) {
@@ -339,58 +544,7 @@ void consoleCommand(void*, dev_console::Command command, int64_t utc_seconds,
         restartSimulator(ce_config::simulated_gps_pps.initial_utc_seconds);
         console.writeLine("Simulator reset; reacquiring UTC");
     } else if (command == dev_console::Command::status) {
-        const auto& state = timebase.state();
-        uint32_t sampled_us = micros();
-        const auto pulse = input.snapshot(sampled_us);
-        console.writeLine("Input source: SIMULATED");
-        if (state.utc_valid) {
-            char line[80];
-            snprintf(line, sizeof(line), "Authoritative UTC: %04u-%02u-%02u %02u:%02u:%02u UTC",
-                     state.utc.year, state.utc.month, state.utc.day,
-                     state.utc.hour, state.utc.minute, state.utc.second);
-            console.writeLine(line);
-            console.writeLine("Timing: LOCKED by simulated input qualification");
-        } else {
-            console.writeLine("Authoritative UTC: INVALID / UNSYNCED");
-            console.writeLine(state.pps_present || state.gps_valid
-                ? "Timing: ACQUIRING (simulated input)"
-                : "Timing: UNSYNCED");
-        }
-        char line[96];
-        snprintf(line, sizeof(line),
-                 "gps_valid=%u pps_present=%u pps_locked=%u utc_valid=%u",
-                 state.gps_valid, state.pps_present, state.pps_locked, state.utc_valid);
-        console.writeLine(line);
-        snprintf(line, sizeof(line), "PPS sequence: %lu",
-                 static_cast<unsigned long>(pulse.sequence));
-        console.writeLine(line);
-        snprintf(line, sizeof(line), "RMC status=%c completion phase=%lu us",
-                 state.rmc_status, static_cast<unsigned long>(state.rmc_phase_us));
-        console.writeLine(line);
-        if (state.satellites.valid) {
-            snprintf(line, sizeof(line), "Satellites used: %u", state.satellites.used);
-            console.writeLine(line);
-        } else {
-            console.writeLine("Satellite status: unavailable");
-        }
-        if (input.receiverUtcValid()) {
-            const auto receiver_utc = clock_model::fromUnix(input.receiverUtcSeconds());
-            snprintf(line, sizeof(line), "Synthetic receiver label: %04u-%02u-%02u %02u:%02u:%02u UTC",
-                     receiver_utc.year, receiver_utc.month, receiver_utc.day,
-                     receiver_utc.hour, receiver_utc.minute, receiver_utc.second);
-            console.writeLine(line);
-        } else {
-            console.writeLine("Synthetic receiver label: waiting for first PPS");
-        }
-        snprintf(line, sizeof(line), "Diagnostic bytes dropped: %lu",
-                 static_cast<unsigned long>(development_console.diagnosticBytesDropped()));
-        console.writeLine(line);
-        snprintf(line, sizeof(line), "Console response bytes dropped: %lu",
-                 static_cast<unsigned long>(development_console.responseBytesDropped()));
-        console.writeLine(line);
-#if defined(AAC_DISPLAY_WS2812)
-        writeCharacterizationStatus(console);
-#endif
+        console.startStream(streamStatusResponse, nullptr);
     } else if (command == dev_console::Command::fault_status) {
         dev_console::writeFaultStatus(input.faults(), console);
     } else if (command == dev_console::Command::fault_clear) {
@@ -425,6 +579,7 @@ void consoleCommand(void*, dev_console::Command command, int64_t utc_seconds,
 
 void serviceConsoleInput() {
     for (unsigned i = 0; i < 32 && Serial.available() > 0; ++i) {
+        if (development_console.isStreaming()) break;
         const int received = Serial.read();
         if (received < 0) break;
         development_console.receive(static_cast<char>(received), consoleCommand, nullptr);
@@ -461,6 +616,9 @@ void setup() {
     discard_rx = input.startupDrainRequired();
     diagnostic(input.diagnosticLine());
     diagnostic("UTC timebase; RMC labels preceding PPS\r\n");
+#if defined(AAC_GPS_ACQ_DIAG)
+    last_acq_diag_ms = millis();
+#endif
     last_service_us = micros();
 
 }
@@ -471,6 +629,9 @@ void loop() {
     auto pulse = input.snapshot(now_us);
     // A stalled main loop cannot safely timestamp already-buffered UART bytes.
     if (uint32_t(now_us - last_service_us) > 20000) {
+#if defined(AAC_GPS_ACQ_DIAG)
+        ++loop_stall_count;
+#endif
         discardInputAssociation();
         reportTransitions();
     }
@@ -537,6 +698,16 @@ void loop() {
     pollTimebase(pulse, now_us);
     timebase.satelliteStatus().poll(now_us);
     reportTransitions();
+#if defined(AAC_GPS_ACQ_DIAG)
+    if (!timebase.state().pps_locked && uint32_t(now - last_acq_diag_ms) >= 1000U) {
+        last_acq_diag_ms = now;
+        char acq_line[128];
+        clock_model::formatAcquisitionDiag(
+            acq_line, sizeof(acq_line), timebase.state(), pulse,
+            timebase.acquisitionDiag(), loop_stall_count);
+        diagnostic(acq_line);
+    }
+#endif
     const presentation::State shown{
         timebase.state(), pulse, now_us, ce_config::civil_timezone};
     display.service(shown);

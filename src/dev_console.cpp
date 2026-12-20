@@ -20,6 +20,50 @@ constexpr const char* fault_usage =
     "Usage: fault status | gps {on|off} | pps {on|off} | "
     "rmc {normal|bad-checksum|early|late} | clear";
 
+// Flash-resident help table streamed incrementally as USB TX capacity opens.
+constexpr const char* const kHelpLines[] = {
+    "help       Show commands\r\n",
+    "status     Show clock and simulator status\r\n",
+    "time       Set simulated UTC\r\n",
+    "           time YYYY-MM-DD HH:MM:SS\r\n",
+#if defined(AAC_DISPLAY_WS2812)
+    "brightness Show or set WS2812 brightness (0-255)\r\n",
+    "           brightness <0-255>\r\n",
+    "color      Show or set logical clock RGB (0-255 each)\r\n",
+    "           color <r> <g> <b>\r\n",
+    "g          Show/set output transfer: off, g2, ws\r\n",
+    "           g {off|g2|ws}\r\n",
+#if defined(AAC_BUILD_PROFILE_DEVELOPMENT)
+    "dither     Show/set temporal output dithering (default off)\r\n",
+    "           dither {off|basic|perceptual}; dither rate <Hz 50-110>\r\n",
+#endif
+    "pat        Show/select full-panel test color; pat off restores clock\r\n",
+    "           pat {amber|r|g|b|w|c|m|off}\r\n",
+    "p          Show/select static clock proof: norm, amber, invert, bg\r\n",
+    "           p {norm|amber|invert|bg}\r\n",
+    "s          Overlay health proof: good, min, bad, off, live\r\n",
+    "           s {good|min|bad|off|live}\r\n",
+    "h          Overlay holdover proof: on, off (live)\r\n",
+    "           h {on|off}\r\n",
+    "lvl        Isolated stable red code: lvl <0-32|off>\r\n",
+    "day        Calendar marker proof: day 1-31, or live\r\n",
+    "           day <1-31|live>\r\n",
+    "bday       Birthday theme demo: on, cake, balloons, off, live\r\n",
+    "           bday {on|cake|balloons|off|live}\r\n",
+    "july4      Independence Day demo: july4 {on|flag|off|live}\r\n",
+    "halloween  Halloween demo: halloween {on|pumpkin|off|live}\r\n",
+    "christmas  Christmas demo: christmas {on|scroll|off|live}\r\n",
+    "ramp       Show low-code ramp: ramp {r|g|b|gray} (0-31)\r\n",
+#endif
+    "reset      Reset simulator to configured UTC seed\r\n",
+    "fault      Inspect or change simulated GPS/PPS faults\r\n",
+    "           fault status | gps {on|off} | pps {on|off} | rmc {normal|bad-checksum|early|late} | clear\r\n",
+    "exit       Return to diagnostic monitor\r\n",
+};
+constexpr size_t kHelpLineCount = sizeof(kHelpLines) / sizeof(kHelpLines[0]);
+constexpr char kPromptText[] = "aac> ";
+constexpr size_t kPromptLength = sizeof(kPromptText) - 1;
+
 bool whitespace(char c) { return c == ' ' || c == '\t'; }
 bool digit(char c) { return c >= '0' && c <= '9'; }
 unsigned pair(const char* value) {
@@ -168,11 +212,78 @@ void Console::clearDiagnostics() {
     diag_head_ = diag_tail_ = diag_used_ = 0;
 }
 
+void Console::clearStream() {
+    stream_lines_ = nullptr;
+    stream_line_count_ = 0;
+    stream_index_ = 0;
+    stream_line_offset_ = 0;
+    stream_producer_ = nullptr;
+    stream_context_ = nullptr;
+}
+
+void Console::startStaticStream(const char* const* lines, size_t line_count) {
+    clearStream();
+    if (!lines || line_count == 0) return;
+    stream_lines_ = lines;
+    stream_line_count_ = line_count;
+    pumpStream();
+}
+
+void Console::startStream(ResponseProducer producer, void* context) {
+    clearStream();
+    if (!producer) return;
+    stream_producer_ = producer;
+    stream_context_ = context;
+    pumpStream();
+}
+
+void Console::pumpStream() {
+    while (stream_index_ < stream_line_count_ && response_used_ < response_capacity) {
+        const char* line = stream_lines_[stream_index_];
+        if (!line || line[stream_line_offset_] == '\0') {
+            ++stream_index_;
+            stream_line_offset_ = 0;
+            continue;
+        }
+        pushResponse(line[stream_line_offset_++]);
+    }
+    if (stream_index_ == stream_line_count_) {
+        stream_lines_ = nullptr;
+        stream_line_count_ = 0;
+        stream_index_ = 0;
+        stream_line_offset_ = 0;
+    }
+
+    // Dynamic producers emit one bounded line per step only when headroom is
+    // available, avoiding mid-line drops without enlarging the ring buffer.
+    while (stream_producer_ != nullptr &&
+           responseFree() >= stream_producer_headroom) {
+        ResponseProducer producer = stream_producer_;
+        void* context = stream_context_;
+        const size_t step = stream_index_++;
+        if (!producer(context, step, *this)) {
+            if (stream_producer_ == producer) {
+                stream_producer_ = nullptr;
+                stream_context_ = nullptr;
+                stream_index_ = 0;
+            }
+            break;
+        }
+    }
+
+    if (!hasActiveStream() && prompt_pending_ && responseFree() >= kPromptLength) {
+        prompt_pending_ = false;
+        prompt();
+    }
+}
+
 bool Console::nextOutput(char& byte) {
+    pumpStream();
     if (response_used_) {
         byte = responses_[response_tail_];
         response_tail_ = (response_tail_ + 1) % response_capacity;
         --response_used_;
+        pumpStream();
         return true;
     }
     if (console_mode_ || diag_used_ == 0) return false;
@@ -210,17 +321,23 @@ void writeFaultStatus(const gps_input::FaultControls& faults, Console& console) 
     }
 }
 
-void Console::prompt() { write("aac> "); }
+void Console::prompt() { write(kPromptText); }
 
 void Console::enterConsole() {
+    clearStream();
+    prompt_pending_ = false;
     clearDiagnostics();
     console_mode_ = true;
     line_length_ = 0;
     line_overflow_ = false;
-    write("\r\naac> ");
+    write("\r\n");
+    prompt_pending_ = true;
+    pumpStream();
 }
 
 void Console::returnToMonitor() {
+    clearStream();
+    prompt_pending_ = false;
     clearDiagnostics(); // Never replay the bounded console-time backlog.
     console_mode_ = false;
     line_length_ = 0;
@@ -259,6 +376,8 @@ bool Console::parseTime(const char* date, const char* time, int64_t& epoch) cons
 }
 
 void Console::execute(CommandHandler handler, void* context) {
+    clearStream();
+    prompt_pending_ = false;
     line_[line_length_] = '\0';
     char* begin = line_;
     while (whitespace(*begin)) ++begin;
@@ -277,38 +396,7 @@ void Console::execute(CommandHandler handler, void* context) {
         while (whitespace(*second)) ++second;
 
         if (std::strcmp(begin, "help") == 0 && !*args) {
-            write("help       Show commands\r\n");
-            write("status     Show clock and simulator status\r\n");
-            write("time       Set simulated UTC\r\n");
-            write("           time YYYY-MM-DD HH:MM:SS\r\n");
-#if defined(AAC_DISPLAY_WS2812)
-            write("brightness Show or set WS2812 brightness (0-255)\r\n");
-            write("           brightness <0-255>\r\n");
-            write("color      Show or set logical clock RGB (0-255 each)\r\n");
-            write("           color <r> <g> <b>\r\n");
-            write("g          Show/set output transfer: off, g2, ws\r\n");
-            write("           g {off|g2|ws}\r\n");
-#if defined(AAC_BUILD_PROFILE_DEVELOPMENT)
-            write("dither     Show/set temporal output dithering (default off)\r\n");
-            writeLine("           dither {off|basic|perceptual}; dither rate <Hz 50-110>");
-#endif
-            write("pat        Show/select full-panel test color; pat off restores clock\r\n");
-            write("           pat {amber|r|g|b|w|c|m|off}\r\n");
-            write("p          Show/select static clock proof: norm, amber, invert, bg\r\n");
-            write("           p {norm|amber|invert|bg}\r\n");
-            write("s          Overlay health proof: good, min, bad, off, live\r\n");
-            write("           s {good|min|bad|off|live}\r\n");
-            write("h          Overlay holdover proof: on, off (live)\r\n");
-            write("           h {on|off}\r\n");
-            write("lvl        Isolated stable red code: lvl <0-32|off>\r\n");
-            write("day        Calendar marker proof: day 1-31, or live\r\n");
-            write("           day <1-31|live>\r\n");
-            writeLine("ramp       Show low-code ramp: ramp {r|g|b|gray} (0-31)");
-#endif
-            write("reset      Reset simulator to configured UTC seed\r\n");
-            write("fault      Inspect or change simulated GPS/PPS faults\r\n");
-            writeLine("           fault status | gps {on|off} | pps {on|off} | rmc {normal|bad-checksum|early|late} | clear");
-            writeLine("exit       Return to diagnostic monitor");
+            startStaticStream(kHelpLines, kHelpLineCount);
         } else if (std::strcmp(begin, "status") == 0 && !*args) {
             if (handler) handler(context, Command::status, 0, *this);
         } else if (std::strcmp(begin, "reset") == 0 && !*args) {
@@ -472,6 +560,80 @@ void Console::execute(CommandHandler handler, void* context) {
             } else {
                 writeLine("Usage: day <1-31|live>");
             }
+        } else if (std::strcmp(begin, "bday") == 0) {
+            if (!*args && !*second) {
+                if (handler) handler(context, Command::birthday_status, 0, *this);
+            } else if (*args && !*second) {
+                if (std::strcmp(args, "live") == 0) {
+                    if (handler) handler(context, Command::birthday_set, 0, *this);
+                } else if (std::strcmp(args, "on") == 0) {
+                    if (handler) handler(context, Command::birthday_set, 1, *this);
+                } else if (std::strcmp(args, "cake") == 0) {
+                    if (handler) handler(context, Command::birthday_set, 2, *this);
+                } else if (std::strcmp(args, "balloons") == 0) {
+                    if (handler) handler(context, Command::birthday_set, 3, *this);
+                } else if (std::strcmp(args, "off") == 0) {
+                    if (handler) handler(context, Command::birthday_set, 4, *this);
+                } else {
+                    writeLine("Usage: bday {on|cake|balloons|off|live}");
+                }
+            } else {
+                writeLine("Usage: bday {on|cake|balloons|off|live}");
+            }
+        } else if (std::strcmp(begin, "july4") == 0) {
+            if (!*args && !*second) {
+                if (handler) handler(context, Command::birthday_status, 0, *this);
+            } else if (*args && !*second) {
+                if (std::strcmp(args, "live") == 0) {
+                    if (handler) handler(context, Command::july4_set, 0, *this);
+                } else if (std::strcmp(args, "on") == 0) {
+                    if (handler) handler(context, Command::july4_set, 1, *this);
+                } else if (std::strcmp(args, "flag") == 0) {
+                    if (handler) handler(context, Command::july4_set, 2, *this);
+                } else if (std::strcmp(args, "off") == 0) {
+                    if (handler) handler(context, Command::july4_set, 4, *this);
+                } else {
+                    writeLine("Usage: july4 {on|flag|off|live}");
+                }
+            } else {
+                writeLine("Usage: july4 {on|flag|off|live}");
+            }
+        } else if (std::strcmp(begin, "halloween") == 0) {
+            if (!*args && !*second) {
+                if (handler) handler(context, Command::birthday_status, 0, *this);
+            } else if (*args && !*second) {
+                if (std::strcmp(args, "live") == 0) {
+                    if (handler) handler(context, Command::halloween_set, 0, *this);
+                } else if (std::strcmp(args, "on") == 0) {
+                    if (handler) handler(context, Command::halloween_set, 1, *this);
+                } else if (std::strcmp(args, "pumpkin") == 0) {
+                    if (handler) handler(context, Command::halloween_set, 2, *this);
+                } else if (std::strcmp(args, "off") == 0) {
+                    if (handler) handler(context, Command::halloween_set, 4, *this);
+                } else {
+                    writeLine("Usage: halloween {on|pumpkin|off|live}");
+                }
+            } else {
+                writeLine("Usage: halloween {on|pumpkin|off|live}");
+            }
+        } else if (std::strcmp(begin, "christmas") == 0) {
+            if (!*args && !*second) {
+                if (handler) handler(context, Command::birthday_status, 0, *this);
+            } else if (*args && !*second) {
+                if (std::strcmp(args, "live") == 0) {
+                    if (handler) handler(context, Command::christmas_set, 0, *this);
+                } else if (std::strcmp(args, "on") == 0) {
+                    if (handler) handler(context, Command::christmas_set, 1, *this);
+                } else if (std::strcmp(args, "scroll") == 0) {
+                    if (handler) handler(context, Command::christmas_set, 2, *this);
+                } else if (std::strcmp(args, "off") == 0) {
+                    if (handler) handler(context, Command::christmas_set, 4, *this);
+                } else {
+                    writeLine("Usage: christmas {on|scroll|off|live}");
+                }
+            } else {
+                writeLine("Usage: christmas {on|scroll|off|live}");
+            }
 #endif
         } else if (std::strcmp(begin, "exit") == 0 && !*args) {
             returnToMonitor();
@@ -533,7 +695,10 @@ void Console::execute(CommandHandler handler, void* context) {
     line_length_ = 0;
     line_overflow_ = false;
     line_[0] = '\0';
-    if (console_mode_) prompt();
+    if (console_mode_) {
+        prompt_pending_ = true;
+        pumpStream();
+    }
 }
 
 void Console::receive(char byte, CommandHandler handler, void* context) {

@@ -71,6 +71,8 @@ void Driver::begin(const presentation::State&) {
     pixels_.clear();
     frame_dirty_ = true; // The first frame is completely dark.
     clock_transition_.reset();
+    birthday_theme_.reset();
+    holiday_theme_.reset();
     brightness_refresh_.reset();
     color_refresh_.reset();
     transfer_refresh_.reset();
@@ -81,6 +83,7 @@ void Driver::begin(const presentation::State&) {
     effect_dither_requested_ = false;
     proof_mode_refresh_.reset();
     test_pattern_refresh_.reset();
+    observed_demo_generation_ = special_day::demoGeneration();
     last_frame_was_pattern_ = false;
 #else
     temporal_dither_.reset();
@@ -89,8 +92,11 @@ void Driver::begin(const presentation::State&) {
     effect_dither_requested_ = false;
 #endif
     overlay_frame_initialized_ = false;
-    holdover_was_active_ = false;
+    last_holdover_mode_ = informational_overlay::HoldoverIndication::off;
     last_holdover_redraw_us_ = 0;
+    last_in_holdover_ = false;
+    has_last_display_epoch_ = false;
+    last_display_epoch_ = 0;
     initialized_ = true;
 }
 
@@ -100,6 +106,8 @@ void Driver::updateFrame(const presentation::State& state, bool force_refresh,
     const TestPattern pattern = testPattern();
     if (pattern != TestPattern::clock) {
         clock_transition_.reset();
+        birthday_theme_.reset();
+        holiday_theme_.reset();
         if (!last_frame_was_pattern_ || force_refresh) {
             renderTestPattern(pixels_, pattern);
             frame_dirty_ = true;
@@ -108,6 +116,24 @@ void Driver::updateFrame(const presentation::State& state, bool force_refresh,
         return;
     }
 #endif
+    // Requalification from holdover with a time correction >2 s resets event
+    // boundary history so a jump onto :00 cannot fire a spurious transition.
+    if (last_in_holdover_ && state.clock.utc_valid && has_last_display_epoch_) {
+        const int64_t delta = state.clock.utc_seconds - last_display_epoch_;
+        if (delta > 2 || delta < -2) {
+            clock_transition_.resetEventHistory();
+            birthday_theme_.notifyDiscontinuity();
+            holiday_theme_.notifyDiscontinuity();
+        }
+    }
+    last_in_holdover_ = state.clock.inHoldover();
+    if (state.clock.hasTime()) {
+        last_display_epoch_ = state.clock.displayUtcSeconds();
+        has_last_display_epoch_ = true;
+    } else {
+        has_last_display_epoch_ = false;
+    }
+
     char text[6] = {};
     const bool valid = clock_text_renderer::formatHHMM(state, text);
     int centered_x = 0;
@@ -116,18 +142,77 @@ void Driver::updateFrame(const presentation::State& state, bool force_refresh,
         if (rendered_width < 0 || rendered_width > logical_width) return;
         centered_x = (logical_width - rendered_width) / 2;
     }
+    uint8_t civil_month = 0U;
+    uint8_t civil_day = 0U;
     uint8_t civil_hour = 0U;
     uint8_t civil_minute = 0U;
     if (valid) {
         const presentation::DisplayTime local =
-            presentation::convertUtcForDisplay(state.clock.utc, state.zone);
+            presentation::convertUtcForDisplay(state.clock.displayUtc(),
+                                               state.zone);
+        civil_month = local.civil.month;
+        civil_day = local.civil.day;
         civil_hour = local.civil.hour;
         civil_minute = local.civil.minute;
     }
     const clock_presentation_transition::UpdateResult transition =
         clock_transition_.update(valid, civil_hour, civil_minute, text,
                                  centered_x, state.now_us);
-    if (!force_refresh && !transition.changed) return;
+
+    const special_day::Theme live_theme =
+        valid ? special_day::resolveTheme(civil_month, civil_day)
+              : special_day::Theme::none;
+    special_day::Theme active_theme =
+        special_day::effectiveTheme(live_theme, special_day::demoMode());
+#if defined(AAC_BUILD_PROFILE_DEVELOPMENT)
+    if (proofMode() != ProofMode::normal) active_theme = special_day::Theme::none;
+#endif
+    const bool birthday_theme_active =
+        active_theme == special_day::Theme::birthday;
+    const clock_birthday_theme::UpdateResult birthday_update =
+        birthday_theme_.update(valid, birthday_theme_active, civil_month,
+                               civil_day, civil_hour, civil_minute,
+                               clock_transition_.primaryBusy(),
+                               clock_transition_.recenterActive(),
+                               clock_transition_.midnightStarfieldActive(),
+                               state.now_us);
+    const clock_holiday_theme::UpdateResult holiday_update =
+        holiday_theme_.update(valid, active_theme, civil_month, civil_day,
+                              civil_hour, civil_minute,
+                              clock_transition_.primaryBusy(),
+                              clock_transition_.recenterActive(),
+                              clock_transition_.midnightStarfieldActive(),
+                              state.now_us);
+
+    bool demo_triggered = false;
+#if defined(AAC_BUILD_PROFILE_DEVELOPMENT)
+    if (valid && active_theme != special_day::Theme::none &&
+        !clock_transition_.primaryBusy()) {
+        const special_day::DemoTrigger trigger = special_day::consumeDemoTrigger();
+        if (trigger == special_day::DemoTrigger::birthday_cake) {
+            demo_triggered = birthday_theme_.triggerCake(state.now_us);
+        } else if (trigger == special_day::DemoTrigger::birthday_balloons) {
+            demo_triggered = birthday_theme_.triggerBalloons(
+                state.now_us, civil_hour, civil_minute);
+        } else if (trigger == special_day::DemoTrigger::july4_flag) {
+            demo_triggered = holiday_theme_.triggerHourly(
+                special_day::Theme::independence_day, state.now_us);
+        } else if (trigger == special_day::DemoTrigger::halloween_pumpkin) {
+            demo_triggered = holiday_theme_.triggerHourly(
+                special_day::Theme::halloween, state.now_us);
+        } else if (trigger == special_day::DemoTrigger::christmas_scroll) {
+            demo_triggered = holiday_theme_.triggerHourly(
+                special_day::Theme::christmas, state.now_us);
+        }
+    } else if (active_theme == special_day::Theme::none) {
+        (void)special_day::consumeDemoTrigger();
+    }
+#endif
+
+    if (!force_refresh && !transition.changed && !birthday_update.changed &&
+        !holiday_update.changed && !demo_triggered) {
+        return;
+    }
 
     const display_appearance::Rgb color =
 #if defined(AAC_BUILD_PROFILE_DEVELOPMENT)
@@ -141,7 +226,48 @@ void Driver::updateFrame(const presentation::State& state, bool force_refresh,
 #else
         {0, 0, 0};
 #endif
-    clock_transition_.render(pixels_, background, color);
+    const display_appearance::Rgb effective_color =
+        clock_transition_.effectiveClockColor(color);
+    if (clock_transition_.primaryBusy() || !clock_transition_.hasText()) {
+        clock_transition_.render(pixels_, background, color);
+    } else if (birthday_theme_.cakeActive()) {
+        birthday_theme_.renderCake(pixels_, background,
+                                   clock_transition_.text(),
+                                   clock_transition_.currentX(),
+                                   effective_color);
+    } else if (birthday_theme_.balloonsActive()) {
+        pixels_.fill(background);
+        birthday_theme_.renderBalloons(pixels_, clock_transition_.text(),
+                                       clock_transition_.currentX());
+        compact_clock_font::drawText(pixels_, clock_transition_.text(),
+                                     clock_transition_.currentX(), 0,
+                                     effective_color);
+    } else if (holiday_theme_.hourlyActive()) {
+        holiday_theme_.renderHourly(pixels_, background,
+                                    clock_transition_.text(),
+                                    clock_transition_.currentX());
+    } else if (holiday_theme_.persistentActive()) {
+        if (clock_transition_.midnightStarfieldActive()) {
+            clock_transition_.render(pixels_, background, color);
+        } else if (clock_transition_.morningTintActive() ||
+                   clock_transition_.eveningTintActive()) {
+            clock_transition_.render(pixels_, background, color);
+            holiday_theme_.renderPersistentDecorations(
+                pixels_, clock_transition_.text(),
+                clock_transition_.currentX());
+        } else {
+            holiday_theme_.renderPersistent(pixels_, background,
+                                            clock_transition_.text(),
+                                            clock_transition_.currentX());
+        }
+    } else {
+        clock_transition_.render(pixels_, background, color);
+        if (birthday_theme_.candlesActive() &&
+            !clock_transition_.midnightStarfieldActive()) {
+            birthday_theme_.renderCandles(pixels_, clock_transition_.text(),
+                                          clock_transition_.currentX());
+        }
+    }
     // Persistent state/date pixels are painted after every proof background
     // and clock mask so inversion and future decoration cannot cover them.
     informational_overlay::apply(pixels_, overlay);
@@ -185,20 +311,33 @@ void Driver::service(const presentation::State& state) {
 #if defined(AAC_BUILD_PROFILE_DEVELOPMENT)
     const bool proof_mode_changed = proof_mode_refresh_.consumeChange();
     const bool pattern_changed = test_pattern_refresh_.consumeChange();
-    force_refresh = force_refresh || pattern_changed || proof_mode_changed;
+    const uint32_t demo_gen = special_day::demoGeneration();
+    const bool demo_changed = demo_gen != observed_demo_generation_;
+    if (demo_changed) observed_demo_generation_ = demo_gen;
+    force_refresh = force_refresh || pattern_changed || proof_mode_changed ||
+                    demo_changed;
 #endif
 
     const uint32_t overlay_now_us = state.now_us;
     const informational_overlay::ProofOverrides proof =
         informational_overlay::proofOverrides();
-    const bool holdover_active = informational_overlay::holdoverActive(false, proof);
-    uint8_t holdover_level = informational_overlay::holdover_min_intensity;
+    const informational_overlay::HoldoverIndication holdover_mode =
+        informational_overlay::holdoverIndication(state, proof);
+    const bool holdover_active =
+        holdover_mode != informational_overlay::HoldoverIndication::off;
+    uint8_t holdover_level = 0;
     if (holdover_active) {
-        if (!holdover_was_active_ ||
+        const bool mode_changed = holdover_mode != last_holdover_mode_;
+        if (mode_changed ||
             static_cast<uint32_t>(overlay_now_us - last_holdover_redraw_us_) >=
                 informational_overlay::holdover_redraw_interval_us) {
-            if (!holdover_was_active_) {
-                holdover_breather_.reset(overlay_now_us);
+            if (mode_changed) {
+                if (holdover_mode ==
+                    informational_overlay::HoldoverIndication::breathing) {
+                    holdover_breather_.reset(overlay_now_us);
+                } else {
+                    holdover_beacon_.reset(overlay_now_us);
+                }
                 last_holdover_redraw_us_ = overlay_now_us;
             } else {
                 // Preserve the sampling grid; skip overdue samples rather
@@ -208,17 +347,22 @@ void Driver::service(const presentation::State& state) {
                     informational_overlay::holdover_redraw_interval_us *
                     informational_overlay::holdover_redraw_interval_us;
             }
-            holdover_level = holdover_breather_.update(overlay_now_us);
+            holdover_level =
+                holdover_mode ==
+                        informational_overlay::HoldoverIndication::breathing
+                    ? holdover_breather_.update(overlay_now_us)
+                    : holdover_beacon_.update(overlay_now_us);
         } else if (overlay_frame_initialized_) {
             holdover_level = last_overlay_frame_.holdover_intensity;
         }
-        holdover_was_active_ = true;
     } else {
         holdover_breather_.reset(overlay_now_us);
-        holdover_was_active_ = false;
+        holdover_beacon_.reset(overlay_now_us);
     }
+    last_holdover_mode_ = holdover_mode;
     const informational_overlay::Frame overlay =
-        informational_overlay::makeFrame(state, false, holdover_level, proof);
+        informational_overlay::makeFrame(state, state.clock.inHoldover(),
+                                         holdover_level, proof);
     if (!overlay_frame_initialized_ ||
         !informational_overlay::sameFrame(overlay, last_overlay_frame_)) {
         force_refresh = true;
@@ -231,7 +375,9 @@ void Driver::service(const presentation::State& state) {
     updateFrame(state, force_refresh, overlay);
     informational_overlay::isolateLevelProof(pixels_, overlay);
     const bool effect_dither_requested =
-        clock_transition_.effectDitherRequested();
+        clock_transition_.effectDitherRequested() ||
+        birthday_theme_.ditherRequested() ||
+        holiday_theme_.ditherRequested();
     const bool effect_request_changed =
         effect_dither_requested != effect_dither_requested_;
     effect_dither_requested_ = effect_dither_requested;
@@ -310,10 +456,13 @@ void Driver::service(const presentation::State& state) {
 #endif
         dma_channel_configure(dma_channel_, &dma_config, &pio0->txf[pio_sm_],
                               wire_frame_.words(), pixel_count, true);
+        if (dither_enabled) {
 #if defined(AAC_BUILD_PROFILE_DEVELOPMENT)
-        if (dither_enabled)
             dither_schedule.recordFrameStart(frame_start_us);
+#else
+            dither_schedule.recordFrameStart();
 #endif
+        }
         frame_dirty_ = false;
     }
 }

@@ -1,8 +1,11 @@
 #pragma once
 
 #include <cstdint>
+#include "clock_birthday_theme.hpp"
+#include "clock_holiday_theme.hpp"
 #include "clock_presentation_transition.hpp"
 #include "presentation_state.hpp"
+#include "special_day.hpp"
 #include "ws2812_pixels.hpp"
 #include "ws2812_wire_frame.hpp"
 #include "ws2812_temporal_dither.hpp"
@@ -42,14 +45,22 @@ private:
 #if defined(AAC_BUILD_PROFILE_DEVELOPMENT)
     ProofModeRefreshTracker proof_mode_refresh_;
     TestPatternRefreshTracker test_pattern_refresh_;
+    uint32_t observed_demo_generation_ = 0U;
     bool last_frame_was_pattern_ = false;
 #endif
     informational_overlay::BreathingAnimator holdover_breather_;
+    informational_overlay::BeaconAnimator holdover_beacon_;
     clock_presentation_transition::State clock_transition_;
+    clock_birthday_theme::State birthday_theme_;
+    clock_holiday_theme::State holiday_theme_;
     informational_overlay::Frame last_overlay_frame_;
     uint32_t last_holdover_redraw_us_ = 0;
+    int64_t last_display_epoch_ = 0;
+    informational_overlay::HoldoverIndication last_holdover_mode_ =
+        informational_overlay::HoldoverIndication::off;
     bool overlay_frame_initialized_ = false;
-    bool holdover_was_active_ = false;
+    bool last_in_holdover_ = false;
+    bool has_last_display_epoch_ = false;
     bool initialized_ = false;
     bool frame_dirty_ = true;
 

@@ -1,5 +1,6 @@
 #include <cassert>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include "dev_console.hpp"
 #include "gps_input_simulated.hpp"
@@ -61,6 +62,164 @@ void drain(dev_console::Console& console, char* output, size_t capacity) {
         if (used + 1 < capacity) output[used++] = byte;
     }
     output[used] = '\0';
+}
+
+size_t drainLimited(dev_console::Console& console, char* output, size_t capacity,
+                    size_t used, size_t max_bytes) {
+    for (size_t i = 0; i < max_bytes; ++i) {
+        char byte;
+        if (!console.nextOutput(byte)) break;
+        if (used + 1 < capacity) output[used++] = byte;
+    }
+    output[used] = '\0';
+    return used;
+}
+
+bool countOccurrences(const char* haystack, const char* needle, size_t expected) {
+    size_t found = 0;
+    const size_t needle_len = std::strlen(needle);
+    const char* cursor = haystack;
+    while ((cursor = std::strstr(cursor, needle)) != nullptr) {
+        ++found;
+        cursor += needle_len;
+    }
+    return found == expected;
+}
+
+struct LongProducerContext {
+    size_t total_lines = 24;
+    size_t produced = 0;
+};
+
+bool longProducer(void* opaque, size_t step, dev_console::Console& console) {
+    auto& ctx = *static_cast<LongProducerContext*>(opaque);
+    assert(step == ctx.produced);
+    char line[80];
+    std::snprintf(line, sizeof(line),
+                  "LINE %02u: payload-abcdefghijklmnopqrstuvwxyz-0123456789",
+                  static_cast<unsigned>(step));
+    console.writeLine(line);
+    ++ctx.produced;
+    return ctx.produced < ctx.total_lines;
+}
+
+void longHelpAndBackpressureRecovery() {
+    dev_console::Console console;
+    Calls calls;
+    char baseline[4096];
+    char chunked[4096];
+
+    feed(console, "\n", calls);
+    drain(console, baseline, sizeof(baseline));
+
+    // Repeated full help commands must deliver complete, ordered, non-duplicated
+    // responses with zero dropped bytes and a clean trailing prompt.
+    for (unsigned run = 0; run < 3; ++run) {
+        feed(console, "help\r\n", calls);
+        assert(console.hasPendingOutput());
+        drain(console, baseline, sizeof(baseline));
+        assert(!console.hasPendingOutput());
+        assert(!console.isStreaming());
+        assert(console.responseBytesDropped() == 0);
+
+        const size_t len = std::strlen(baseline);
+        assert(std::strncmp(baseline, "help\r\nhelp       Show commands\r\n", 32) == 0);
+        assert(countOccurrences(baseline, "help       Show commands\r\n", 1));
+        assert(countOccurrences(baseline, "exit       Return to diagnostic monitor\r\n", 1));
+        assert(len >= 5 && std::strcmp(baseline + len - 5, "aac> ") == 0);
+#if defined(AAC_DISPLAY_WS2812)
+        // Full WS2812+dev help exceeds the 512-byte ring buffer (>1,200 bytes)
+        // and previously truncated right after "pat".
+        assert(len > 1024);
+        assert(std::strstr(baseline, "pat        Show/select full-panel test color; pat off restores clock\r\n") != nullptr);
+        assert(std::strstr(baseline, "ramp       Show low-code ramp: ramp {r|g|b|gray} (0-31)\r\n") != nullptr);
+        assert(std::strstr(baseline, "reset      Reset simulator to configured UTC seed\r\n") != nullptr);
+        assert(std::strstr(baseline, "fault      Inspect or change simulated GPS/PPS faults\r\n") != nullptr);
+#if defined(AAC_BUILD_PROFILE_DEVELOPMENT)
+        assert(std::strstr(baseline, "dither     Show/set temporal output dithering (default off)\r\n") != nullptr);
+#endif
+#endif
+    }
+
+    // Simulate severe USB backpressure and terminal stalls: drain in irregular
+    // small chunks with pauses and queued diagnostics while streaming.
+    feed(console, "help\r\n", calls);
+#if defined(AAC_DISPLAY_WS2812)
+    // Ring buffer is full (512 B) while remaining lines stay queued in stream.
+    assert(console.isStreaming());
+    assert(console.responseFree() == 0);
+#endif
+    size_t used = 0;
+    const size_t chunks[] = {1, 0, 3, 0, 7, 13, 0, 64, 2, 19, 64};
+    size_t step = 0;
+    while (console.hasPendingOutput()) {
+        console.queueDiagnostic("async diag during backpressure\r\n");
+        const size_t grant = chunks[step % (sizeof(chunks) / sizeof(chunks[0]))];
+        ++step;
+        if (grant == 0) {
+            // Terminal temporarily unavailable: must preserve pending state.
+            assert(console.hasPendingOutput());
+            continue;
+        }
+        used = drainLimited(console, chunked, sizeof(chunked), used, grant);
+        assert(step < 4096);
+    }
+    assert(!console.isStreaming());
+    assert(console.responseBytesDropped() == 0);
+    assert(std::strcmp(chunked, baseline) == 0);
+
+    // Subsequent commands and editing work normally after recovery.
+    feed(console, "status\n", calls);
+    drain(console, chunked, sizeof(chunked));
+    assert(calls.status == 1);
+    assert(std::strstr(chunked, "STATUS RESPONSE\r\n") != nullptr);
+    assert(std::strcmp(chunked + std::strlen(chunked) - 5, "aac> ") == 0);
+}
+
+void dynamicMultiLineStreamExceedingBuffer() {
+    dev_console::Console console;
+    Calls calls;
+    char output[4096];
+    feed(console, "\n", calls);
+    drain(console, output, sizeof(output));
+
+    LongProducerContext ctx;
+    // Trigger a 24-line (~1,400-byte) dynamic response through a custom handler.
+    auto stream_handler = [](void* opaque, dev_console::Command command, int64_t,
+                             dev_console::Console& c) {
+        if (command == dev_console::Command::status) {
+            c.startStream(longProducer, opaque);
+        }
+    };
+    const char* cmd = "status\r\n";
+    while (*cmd) console.receive(*cmd++, stream_handler, &ctx);
+
+    assert(console.isStreaming());
+    assert(ctx.produced < ctx.total_lines);  // Incremental: paused at headroom.
+
+    size_t used = 0;
+    while (console.hasPendingOutput()) {
+        used = drainLimited(console, output, sizeof(output), used, 17);
+    }
+    assert(!console.isStreaming());
+    assert(ctx.produced == ctx.total_lines);
+    assert(console.responseBytesDropped() == 0);
+    assert(used > 1200);
+    assert(countOccurrences(output, "LINE 00: ", 1));
+    assert(countOccurrences(output, "LINE 12: ", 1));
+    assert(countOccurrences(output, "LINE 23: ", 1));
+    assert(std::strcmp(output + used - 5, "aac> ") == 0);
+
+    // Exiting while a stream is active cleanly cancels the stream without prompt.
+    ctx.produced = 0;
+    cmd = "status\r\n";
+    while (*cmd) console.receive(*cmd++, stream_handler, &ctx);
+    assert(console.isStreaming());
+    feed(console, "exit\r\n", calls);
+    assert(!console.inConsole());
+    assert(!console.isStreaming());
+    drain(console, output, sizeof(output));
+    assert(std::strstr(output, "Returning to monitor mode\r\n") != nullptr);
 }
 
 void monitorConsoleTransitionsAndPriority() {
@@ -236,4 +395,6 @@ int main() {
     editingWhitespaceUnknownAndOverflow();
     timeValidationAndBoundedDiagnostics();
     faultCommandsStatusAndValidation();
+    longHelpAndBackpressureRecovery();
+    dynamicMultiLineStreamExceedingBuffer();
 }

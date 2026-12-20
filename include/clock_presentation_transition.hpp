@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include "clock_dissolve.hpp"
+#include "clock_midnight_effect.hpp"
 #include "clock_noon_effect.hpp"
 #include "clock_recenter_slide.hpp"
 #include "clock_six_am_effect.hpp"
@@ -35,12 +36,24 @@ class State {
       const bool changed = has_text_ || dissolve_.active() ||
                            recenter_.initialized() || six_pm_.primaryActive() ||
                            six_pm_.tintActive() || six_am_.primaryActive() ||
-                           six_am_.tintActive() || noon_.active();
+                           six_am_.tintActive() || noon_.active() ||
+                           midnight_.primaryActive() ||
+                           midnight_.starfieldActive();
       clearVisualState();
       return {changed, event};
     }
 
     const bool text_changed = !has_text_ || !sameText(current_text_, text);
+
+    if (midnight_.primaryActive()) {
+      if (text_changed || civil_hour != 0U || civil_minute != 0U) {
+        settleDirect(text, centered_x, now_us);
+        return {true, event};
+      }
+      const clock_midnight_effect::AdvanceResult advance =
+          midnight_.updatePrimary(now_us);
+      return {advance.changed, event};
+    }
 
     if (noon_.active()) {
       if (text_changed || civil_hour != 12U || civil_minute != 0U) {
@@ -95,6 +108,7 @@ class State {
 
     if (presentation_time_event::isMajorSpecial(event)) {
       if (event == presentation_time_event::Event::six_pm) {
+        midnight_.reset();
         dissolve_.reset();
         recenter_.reset();
         recenter_.update(true, centered_x, now_us);
@@ -107,6 +121,7 @@ class State {
         return {true, event};
       }
       if (event == presentation_time_event::Event::six_am) {
+        midnight_.reset();
         six_pm_.reset();
         six_am_.reset();
         dissolve_.reset();
@@ -120,6 +135,7 @@ class State {
       }
       if (event == presentation_time_event::Event::noon && has_text_) {
         const int visual_x = recenter_.currentX();
+        midnight_.reset();
         six_am_.reset();
         six_pm_.reset();
         dissolve_.reset();
@@ -133,16 +149,33 @@ class State {
         settleDirect(text, centered_x, now_us);
         return {true, event};
       }
-      // Midnight choreography remains reserved; its layout contract is
-      // honored by settling directly at the final centered origin.
+      if (event == presentation_time_event::Event::midnight && has_text_) {
+        const int visual_x = recenter_.currentX();
+        six_am_.reset();
+        six_pm_.reset();
+        noon_.reset();
+        dissolve_.reset();
+        recenter_.reset();
+        recenter_.update(true, centered_x, now_us);
+        if (midnight_.start(current_text_, visual_x, text, centered_x,
+                            now_us)) {
+          copyText(current_text_, text);
+          has_text_ = true;
+          return {true, event};
+        }
+        settleDirect(text, centered_x, now_us);
+        return {true, event};
+      }
       six_am_.reset();
       six_pm_.reset();
       noon_.reset();
+      midnight_.reset();
       settleDirect(text, centered_x, now_us);
       return {true, event};
     }
 
     if (event == presentation_time_event::Event::ordinary_hour && has_text_) {
+      midnight_.reset();
       const int visual_x = recenter_.currentX();
       if (dissolve_.start(current_text_, text, visual_x, centered_x, now_us)) {
         copyText(current_text_, text);
@@ -157,8 +190,11 @@ class State {
       has_text_ = true;
     }
     const bool position_changed = recenter_.update(true, centered_x, now_us);
+    const clock_midnight_effect::AdvanceResult starfield_update =
+        midnight_.updateStarfield(now_us, civil_hour, civil_minute,
+                                  current_text_, recenter_.currentX());
     return {text_changed || position_changed || tint_update.changed ||
-                morning_tint_update.changed,
+                morning_tint_update.changed || starfield_update.changed,
             event};
   }
 
@@ -166,6 +202,11 @@ class State {
     event_resolver_.reset();
     clearVisualState();
   }
+
+  // Clear boundary history on a time-correction discontinuity (for example,
+  // requalifying from drifted holdover) so a jump onto :00 cannot fire a
+  // spurious hourly or daily transition while settled glyphs stay visible.
+  void resetEventHistory() { event_resolver_.reset(); }
 
   template <typename Pixels>
   bool render(Pixels& pixels, const ws2812_display::Rgb& background,
@@ -190,7 +231,14 @@ class State {
       noon_.render(pixels, background, clock_color);
       return true;
     }
+    if (midnight_.primaryActive()) {
+      midnight_.renderPrimary(pixels, background, clock_color);
+      return true;
+    }
     pixels.fill(background);
+    if (midnight_.starfieldActive()) {
+      midnight_.renderStarfield(pixels, current_text_, recenter_.currentX());
+    }
     return compact_clock_font::drawText(pixels, current_text_,
                                         recenter_.currentX(), 0,
                                         six_am_.tintActive()
@@ -206,6 +254,19 @@ class State {
   bool sixAmActive() const { return six_am_.primaryActive(); }
   bool noonActive() const { return noon_.active(); }
   bool noonDitherRequested() const { return noon_.ditherRequested(); }
+  bool midnightActive() const { return midnight_.primaryActive(); }
+  bool midnightStarfieldActive() const { return midnight_.starfieldActive(); }
+  bool midnightDitherRequested() const { return midnight_.ditherRequested(); }
+  bool primaryBusy() const {
+    return dissolve_.active() || six_am_.primaryActive() ||
+           six_pm_.primaryActive() || noon_.active() ||
+           midnight_.primaryActive();
+  }
+  ws2812_display::Rgb effectiveClockColor(
+      const ws2812_display::Rgb& clock_color) const {
+    return six_am_.tintActive() ? six_am_.tintedColor(clock_color)
+                                : six_pm_.tintedColor(clock_color);
+  }
   // Effect requests are presentation-owned and never mutate development
   // console selection. SixAM covers its animated sunrise/wash/dissolve only.
   bool sixAmDitherRequested() const {
@@ -216,7 +277,7 @@ class State {
   }
   bool effectDitherRequested() const {
     return sixAmDitherRequested() || sixPmDitherRequested() ||
-           noonDitherRequested();
+           noonDitherRequested() || midnightDitherRequested();
   }
   bool eveningTintActive() const { return six_pm_.tintActive(); }
   bool morningTintActive() const { return six_am_.tintActive(); }
@@ -225,6 +286,9 @@ class State {
   const clock_six_pm_effect::State& sixPmEffect() const { return six_pm_; }
   const clock_six_am_effect::State& sixAmEffect() const { return six_am_; }
   const clock_noon_effect::State& noonEffect() const { return noon_; }
+  const clock_midnight_effect::State& midnightEffect() const {
+    return midnight_;
+  }
   int currentX() const { return recenter_.currentX(); }
   int targetX() const { return recenter_.targetX(); }
   const clock_dissolve::State& dissolve() const { return dissolve_; }
@@ -260,6 +324,7 @@ class State {
     six_am_.reset();
     six_pm_.reset();
     noon_.reset();
+    midnight_.reset();
     recenter_.reset();
     recenter_.update(true, centered_x, now_us);
     copyText(current_text_, text);
@@ -271,6 +336,7 @@ class State {
     six_am_.reset();
     six_pm_.reset();
     noon_.reset();
+    midnight_.reset();
     recenter_.reset();
     current_text_[0] = '\0';
     has_text_ = false;
@@ -281,6 +347,7 @@ class State {
   clock_six_am_effect::State six_am_{};
   clock_six_pm_effect::State six_pm_{};
   clock_noon_effect::State noon_{};
+  clock_midnight_effect::State midnight_{};
   clock_recenter_slide::State recenter_{};
   char current_text_[kTextCapacity]{};
   bool has_text_ = false;

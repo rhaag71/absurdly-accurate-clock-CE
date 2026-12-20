@@ -10,6 +10,10 @@ c++ -std=c++11 -Wall -Wextra -Werror -DAAC_BUILD_PROFILE_PRODUCTION \
     -I include \
     test/host/gps_source_selection_test.cpp -o "$test_dir/gps_source_production"
 "$test_dir/gps_source_production"
+c++ -std=c++11 -Wall -Wextra -Werror -DAAC_BUILD_PROFILE_DEVELOPMENT \
+    -I include \
+    test/host/gps_source_selection_test.cpp -o "$test_dir/gps_source_development"
+"$test_dir/gps_source_development"
 c++ -std=c++11 -Wall -Wextra -Werror -I include \
     test/host/pps_byte_association_test.cpp -o "$test_dir/pps_byte_association"
 "$test_dir/pps_byte_association"
@@ -21,6 +25,11 @@ c++ -std=c++11 -Wall -Wextra -Werror -I include \
     src/dev_console.cpp src/clock_state.cpp \
     test/host/dev_console_test.cpp -o "$test_dir/dev_console"
 "$test_dir/dev_console"
+c++ -std=c++11 -Wall -Wextra -Werror -DAAC_BUILD_PROFILE_DEVELOPMENT \
+    -DAAC_DISPLAY_WS2812 -I include \
+    src/dev_console.cpp src/clock_state.cpp \
+    test/host/dev_console_test.cpp -o "$test_dir/dev_console_ws2812"
+"$test_dir/dev_console_ws2812"
 c++ -std=c++11 -Wall -Wextra -Werror -DAAC_BUILD_PROFILE_DEVELOPMENT \
     -I include \
     src/nmea_rmc.cpp src/nmea_gga.cpp src/clock_state.cpp src/gps_input_simulated.cpp \
@@ -117,6 +126,11 @@ c++ -std=c++11 -Wall -Wextra -Werror -I include \
     test/host/clock_six_am_effect_test.cpp \
     -o "$test_dir/clock_six_am_effect"
 "$test_dir/clock_six_am_effect"
+c++ -std=c++11 -Wall -Wextra -Werror -I include \
+    src/clock_state.cpp src/display_time.cpp \
+    test/host/clock_midnight_effect_test.cpp \
+    -o "$test_dir/clock_midnight_effect"
+"$test_dir/clock_midnight_effect"
 c++ -std=c++11 -Wall -Wextra -Werror -DAAC_BUILD_PROFILE_DEVELOPMENT \
     -DAAC_DISPLAY_WS2812 -I include src/dev_console.cpp src/clock_state.cpp \
     src/display_time.cpp test/host/informational_overlay_test.cpp \
@@ -138,6 +152,26 @@ c++ -std=c++11 -Wall -Wextra -Werror -DAAC_BUILD_PROFILE_PRODUCTION \
     -I include test/host/ws2812_temporal_dither_production_test.cpp \
     -o "$test_dir/ws2812_temporal_dither_production"
 "$test_dir/ws2812_temporal_dither_production"
+c++ -std=c++11 -Wall -Wextra -Werror -DAAC_BUILD_PROFILE_PRODUCTION \
+    -DAAC_DISPLAY_WS2812 -I include src/nmea_rmc.cpp src/nmea_gga.cpp \
+    src/clock_state.cpp src/display_time.cpp \
+    test/host/production_ws2812_integration_test.cpp \
+    -o "$test_dir/production_ws2812_integration"
+"$test_dir/production_ws2812_integration"
+c++ -std=c++11 -Wall -Wextra -Werror -DAAC_BUILD_PROFILE_PRODUCTION \
+    -DAAC_DISPLAY_WS2812 -DAAC_DISPLAY_STDOUT -I include src/nmea_rmc.cpp \
+    src/nmea_gga.cpp src/clock_state.cpp src/display_time.cpp \
+    test/host/production_ws2812_integration_test.cpp \
+    -o "$test_dir/production_ws2812_stdout_integration"
+"$test_dir/production_ws2812_stdout_integration"
+c++ -std=c++11 -Wall -Wextra -Werror -DAAC_GPS_ACQ_DIAG -I include \
+    src/clock_state.cpp test/host/gps_acq_diag_test.cpp \
+    -o "$test_dir/gps_acq_diag"
+"$test_dir/gps_acq_diag"
+c++ -std=c++11 -Wall -Wextra -Werror -I include \
+    src/clock_state.cpp src/display_time.cpp src/stdout_display.cpp \
+    test/host/holdover_timebase_test.cpp -o "$test_dir/holdover_timebase"
+"$test_dir/holdover_timebase"
 c++ -std=c++11 -Wall -Wextra -Werror -DAAC_DISPLAY_WS2812 -I include \
     src/dev_console.cpp src/clock_state.cpp test/host/ws2812_brightness_console_test.cpp \
     -o "$test_dir/ws2812_brightness_console"
@@ -165,3 +199,23 @@ c++ -std=c++11 -Wall -Wextra -Werror -DAAC_BUILD_PROFILE_DEVELOPMENT -I include 
     src/clock_state.cpp src/display_time.cpp test/host/clock_text_renderer_test.cpp \
     -o "$test_dir/clock_text_renderer"
 "$test_dir/clock_text_renderer"
+c++ -std=c++11 -Wall -Wextra -Werror -DAAC_BUILD_PROFILE_PRODUCTION \
+    -DAAC_DISPLAY_WS2812 -I include src/clock_state.cpp src/display_time.cpp \
+    test/host/special_day_birthday_test.cpp \
+    -o "$test_dir/special_day_birthday_production"
+"$test_dir/special_day_birthday_production"
+c++ -std=c++11 -Wall -Wextra -Werror -DAAC_BUILD_PROFILE_DEVELOPMENT \
+    -DAAC_DISPLAY_WS2812 -I include src/dev_console.cpp src/clock_state.cpp \
+    src/display_time.cpp test/host/special_day_birthday_test.cpp \
+    -o "$test_dir/special_day_birthday_development"
+"$test_dir/special_day_birthday_development"
+c++ -std=c++11 -Wall -Wextra -Werror -DAAC_BUILD_PROFILE_PRODUCTION \
+    -DAAC_DISPLAY_WS2812 -I include src/clock_state.cpp src/display_time.cpp \
+    test/host/special_day_holidays_test.cpp \
+    -o "$test_dir/special_day_holidays_production"
+"$test_dir/special_day_holidays_production"
+c++ -std=c++11 -Wall -Wextra -Werror -DAAC_BUILD_PROFILE_DEVELOPMENT \
+    -DAAC_DISPLAY_WS2812 -I include src/dev_console.cpp src/clock_state.cpp \
+    src/display_time.cpp test/host/special_day_holidays_test.cpp \
+    -o "$test_dir/special_day_holidays_development"
+"$test_dir/special_day_holidays_development"
