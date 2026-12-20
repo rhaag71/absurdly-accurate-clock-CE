@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE svg
+  PUBLIC '-//W3C//DTD SVG 1.0//EN'
+  'http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd'>
+<svg width="499.68" height="98" preserveAspectRatio="xMinYMin meet" viewBox="0 0 499 98" xmlns="http://www.w3.org/2000/svg" version="1.0" fill-rule="evenodd" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<title>...</title>
+	<desc>...</desc>
+	<clipPath id="clip">
+		<rect x="0" y="0" width="499.68" height="98"/>
+	</clipPath>
+	<g id="group" transform="scale(1,-1) translate(0,-98)" style="clip-path: url(#clip)">
+		<g transform="">
+			<rect x="0.0" y="12" width="112.92" height="74" rx="4" ry="4" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 0.9; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<text x="18.225625" y="71" style="font-family: LibSans-Bold; font-size: 8.0px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,142) scale(1,-1)">1. Normal GPS Lock</text>
+			<path d="M 8,65 L 104.92,65 Z" style="stroke: rgb(72%,72%,72%); stroke-linecap: butt; stroke-width: 0.6;"/>
+			<text x="20.061611328124997" y="50" style="font-family: LibSans; font-size: 7.4px;fill: rgb(13%,13%,13%); stroke:none;" transform="translate(0,100) scale(1,-1)">Lower: Green / Amber</text>
+			<text x="39.392666015625" y="38" style="font-family: LibSans; font-size: 7.4px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,76) scale(1,-1)">Upper: Off</text>
+			<text x="26.447109374999997" y="23" style="font-family: LibSans-Italic; font-size: 7.2px;fill: rgb(40%,40%,40%); stroke:none;" transform="translate(0,46) scale(1,-1)">GPS-qualified time</text>
+			<path d="M 113.92,49 L 126.92,49 Z" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 1.1;"/>
+			<polygon points="126.92 49, 121.92 52, 121.92 46" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 1; fill: rgb(13%,13%,13%); fill-rule: evenodd;"/>
+			<rect x="128.92000000000002" y="12" width="112.92000000000002" height="74" rx="4" ry="4" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 1.2; fill: rgb(94%,94%,94%); fill-rule: evenodd;"/>
+			<text x="147.36828125000002" y="71" style="font-family: LibSans-Bold; font-size: 8.0px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,142) scale(1,-1)">2. Holdover (0–24 h)</text>
+			<path d="M 136.92,65 L 233.84,65 Z" style="stroke: rgb(72%,72%,72%); stroke-linecap: butt; stroke-width: 0.6;"/>
+			<text x="166.45905273437504" y="50" style="font-family: LibSans; font-size: 7.4px;fill: rgb(13%,13%,13%); stroke:none;" transform="translate(0,100) scale(1,-1)">Lower: Red</text>
+			<text x="147.14425781250003" y="38" style="font-family: LibSans-Bold; font-size: 7.4px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,76) scale(1,-1)">Upper: Breathing Red</text>
+			<text x="158.76671875000002" y="23" style="font-family: LibSans-Italic; font-size: 7.2px;fill: rgb(40%,40%,40%); stroke:none;" transform="translate(0,46) scale(1,-1)">Internal estimate</text>
+			<path d="M 242.84,49 L 255.84,49 Z" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 1.1;"/>
+			<polygon points="255.84 49, 250.84 52, 250.84 46" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 1; fill: rgb(13%,13%,13%); fill-rule: evenodd;"/>
+			<rect x="257.84000000000003" y="12" width="112.92000000000002" height="74" rx="4" ry="4" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 1.2; fill: rgb(94%,94%,94%); fill-rule: evenodd;"/>
+			<text x="281.065625" y="71" style="font-family: LibSans-Bold; font-size: 8.0px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,142) scale(1,-1)">3. Expired (&gt;24 h)</text>
+			<path d="M 265.84,65 L 362.76,65 Z" style="stroke: rgb(72%,72%,72%); stroke-linecap: butt; stroke-width: 0.6;"/>
+			<text x="295.379052734375" y="50" style="font-family: LibSans; font-size: 7.4px;fill: rgb(13%,13%,13%); stroke:none;" transform="translate(0,100) scale(1,-1)">Lower: Red</text>
+			<text x="278.12021484375003" y="38" style="font-family: LibSans-Bold; font-size: 7.4px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,76) scale(1,-1)">Upper: Flashing Red</text>
+			<text x="283.4873046875" y="23" style="font-family: LibSans-Italic; font-size: 7.2px;fill: rgb(40%,40%,40%); stroke:none;" transform="translate(0,46) scale(1,-1)">Unverified estimate</text>
+			<path d="M 371.76,49 L 384.76,49 Z" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 1.1;"/>
+			<polygon points="384.76 49, 379.76 52, 379.76 46" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 1; fill: rgb(13%,13%,13%); fill-rule: evenodd;"/>
+			<rect x="386.76000000000005" y="12" width="112.92000000000002" height="74" rx="4" ry="4" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 0.9; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<text x="411.87625" y="71" style="font-family: LibSans-Bold; font-size: 8.0px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,142) scale(1,-1)">4. GPS Restored</text>
+			<path d="M 394.76,65 L 491.68,65 Z" style="stroke: rgb(72%,72%,72%); stroke-linecap: butt; stroke-width: 0.6;"/>
+			<text x="406.821611328125" y="50" style="font-family: LibSans; font-size: 7.4px;fill: rgb(13%,13%,13%); stroke:none;" transform="translate(0,100) scale(1,-1)">Lower: Green / Amber</text>
+			<text x="426.152666015625" y="38" style="font-family: LibSans; font-size: 7.4px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,76) scale(1,-1)">Upper: Off</text>
+			<text x="412.4090625" y="23" style="font-family: LibSans-Italic; font-size: 7.2px;fill: rgb(40%,40%,40%); stroke:none;" transform="translate(0,46) scale(1,-1)">Automatic recovery</text>
+		</g>
+	</g>
+</svg>

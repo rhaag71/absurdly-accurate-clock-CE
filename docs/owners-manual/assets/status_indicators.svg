@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE svg
+  PUBLIC '-//W3C//DTD SVG 1.0//EN'
+  'http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd'>
+<svg width="499.68" height="128" preserveAspectRatio="xMinYMin meet" viewBox="0 0 499 128" xmlns="http://www.w3.org/2000/svg" version="1.0" fill-rule="evenodd" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<title>...</title>
+	<desc>...</desc>
+	<clipPath id="clip">
+		<rect x="0" y="0" width="499.68" height="128"/>
+	</clipPath>
+	<g id="group" transform="scale(1,-1) translate(0,-128)" style="clip-path: url(#clip)">
+		<g transform="">
+			<rect x="0" y="0" width="499.68" height="128" rx="4" ry="4" style="stroke: rgb(72%,72%,72%); stroke-linecap: butt; stroke-width: 0.8; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<text x="31.0330810546875" y="112" style="font-family: LibSans-Bold; font-size: 8.5px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,224) scale(1,-1)">Right Edge (Zoomed)</text>
+			<circle cx="46.0" cy="98.0" r="3.2" style="stroke: rgb(86%,86%,86%); stroke-linecap: butt; stroke-width: 0.55; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<circle cx="57.5" cy="98.0" r="3.2" style="stroke: rgb(86%,86%,86%); stroke-linecap: butt; stroke-width: 0.55; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<circle cx="69.0" cy="98.0" r="3.2" style="stroke: rgb(86%,86%,86%); stroke-linecap: butt; stroke-width: 0.55; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<circle cx="46.0" cy="86.5" r="3.2" style="stroke: rgb(86%,86%,86%); stroke-linecap: butt; stroke-width: 0.55; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<circle cx="57.5" cy="86.5" r="3.2" style="stroke: rgb(86%,86%,86%); stroke-linecap: butt; stroke-width: 0.55; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<circle cx="69.0" cy="86.5" r="3.2" style="stroke: rgb(86%,86%,86%); stroke-linecap: butt; stroke-width: 0.55; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<circle cx="46.0" cy="75.0" r="3.2" style="stroke: rgb(86%,86%,86%); stroke-linecap: butt; stroke-width: 0.55; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<circle cx="57.5" cy="75.0" r="3.2" style="stroke: rgb(86%,86%,86%); stroke-linecap: butt; stroke-width: 0.55; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<circle cx="69.0" cy="75.0" r="3.2" style="stroke: rgb(86%,86%,86%); stroke-linecap: butt; stroke-width: 0.55; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<circle cx="46.0" cy="63.5" r="3.2" style="stroke: rgb(86%,86%,86%); stroke-linecap: butt; stroke-width: 0.55; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<circle cx="57.5" cy="63.5" r="3.2" style="stroke: rgb(86%,86%,86%); stroke-linecap: butt; stroke-width: 0.55; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<circle cx="69.0" cy="63.5" r="4.5" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 1.2; fill: rgb(100%,100%,100%); fill-rule: evenodd; stroke-dasharray: 2, 1.3;"/>
+			<circle cx="46.0" cy="52.0" r="3.2" style="stroke: rgb(86%,86%,86%); stroke-linecap: butt; stroke-width: 0.55; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<circle cx="57.5" cy="52.0" r="3.2" style="stroke: rgb(86%,86%,86%); stroke-linecap: butt; stroke-width: 0.55; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<circle cx="69.0" cy="52.0" r="4.5" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 1.1; fill: rgb(13%,13%,13%); fill-rule: evenodd;"/>
+			<circle cx="46.0" cy="40.5" r="3.2" style="stroke: rgb(86%,86%,86%); stroke-linecap: butt; stroke-width: 0.55; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<circle cx="57.5" cy="40.5" r="3.2" style="stroke: rgb(86%,86%,86%); stroke-linecap: butt; stroke-width: 0.55; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<circle cx="69.0" cy="40.5" r="3.2" style="stroke: rgb(86%,86%,86%); stroke-linecap: butt; stroke-width: 0.55; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<circle cx="46.0" cy="29.0" r="3.2" style="stroke: rgb(86%,86%,86%); stroke-linecap: butt; stroke-width: 0.55; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<circle cx="57.5" cy="29.0" r="3.2" style="stroke: rgb(86%,86%,86%); stroke-linecap: butt; stroke-width: 0.55; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<circle cx="69.0" cy="29.0" r="3.2" style="stroke: rgb(86%,86%,86%); stroke-linecap: butt; stroke-width: 0.55; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<circle cx="46.0" cy="17.5" r="3.2" style="stroke: rgb(86%,86%,86%); stroke-linecap: butt; stroke-width: 0.55; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<circle cx="57.5" cy="17.5" r="3.2" style="stroke: rgb(86%,86%,86%); stroke-linecap: butt; stroke-width: 0.55; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<circle cx="69.0" cy="17.5" r="3.2" style="stroke: rgb(86%,86%,86%); stroke-linecap: butt; stroke-width: 0.55; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<path d="M 152,10 L 152,118 Z" style="stroke: rgb(86%,86%,86%); stroke-linecap: butt; stroke-width: 0.75;"/>
+			<path d="M 76,63.5 L 142,73.5 Z" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 0.8;"/>
+			<text x="118.331298828125" y="77.5" style="font-family: LibSans-Bold; font-size: 7.5px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,155) scale(1,-1)">Upper</text>
+			<path d="M 76,52 L 142,42 Z" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 0.8;"/>
+			<text x="117.913818359375" y="34.0" style="font-family: LibSans-Bold; font-size: 7.5px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,68) scale(1,-1)">Lower</text>
+			<text x="166" y="112" style="font-family: LibSans-Bold; font-size: 8.5px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,224) scale(1,-1)">Upper Indicator — Holdover Light Patterns (Red)</text>
+			<text x="166" y="88" style="font-family: LibSans-Bold; font-size: 7.9px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,176) scale(1,-1)">Off (Normal):</text>
+			<path d="M 242,90 L 372,90 Z" style="stroke: rgb(72%,72%,72%); stroke-linecap: butt; stroke-width: 1; stroke-dasharray: 3, 2;"/>
+			<text x="382" y="88" style="font-family: LibSans; font-size: 7.5px;fill: rgb(26%,26%,26%); stroke:none;" transform="translate(0,176) scale(1,-1)">Dark (no holdover)</text>
+			<text x="166" y="56" style="font-family: LibSans-Bold; font-size: 7.9px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,112) scale(1,-1)">Breathing Red:</text>
+			<text x="166" y="46" style="font-family: LibSans; font-size: 7.1px;fill: rgb(40%,40%,40%); stroke:none;" transform="translate(0,92) scale(1,-1)">(0–24 hours)</text>
+			<path d="M 242,49 L 372,49 Z" style="stroke: rgb(86%,86%,86%); stroke-linecap: butt; stroke-width: 0.6;"/>
+			<polyline points="242 49, 243.7105 49, 245.4211 49, 247.1316 49, 248.8421 49, 250.5526 49, 252.2632 49, 253.9737 49, 255.6842 49, 257.3947 49, 259.1053 49.10911, 260.8158 49.96421, 262.5263 51.58175, 264.2368 53.78644, 265.9474 56.33937, 267.6579 58.96388, 269.3684 61.37559, 271.0789 63.31312, 272.7895 64.56654, 274.5 65, 276.2105 64.56654, 277.9211 63.31312, 279.6316 61.37559, 281.3421 58.96388, 283.0526 56.33937, 284.7632 53.78644, 286.4737 51.58175, 288.1842 49.96421, 289.8947 49.10911, 291.6053 49, 293.3158 49, 295.0263 49, 296.7368 49, 298.4474 49, 300.1579 49, 301.8684 49, 303.5789 49, 305.2895 49, 307 49, 308.7105 49, 310.4211 49, 312.1316 49, 313.8421 49, 315.5526 49, 317.2632 49, 318.9737 49, 320.6842 49, 322.3947 49, 324.1053 49.10911, 325.8158 49.96421, 327.5263 51.58175, 329.2368 53.78644, 330.9474 56.33937, 332.6579 58.96388, 334.3684 61.37559, 336.0789 63.31312, 337.7895 64.56654, 339.5 65, 341.2105 64.56654, 342.9211 63.31312, 344.6316 61.37559, 346.3421 58.96388, 348.0526 56.33937, 349.7632 53.78644, 351.4737 51.58175, 353.1842 49.96421, 354.8947 49.10911, 356.6053 49, 358.3158 49, 360.0263 49, 361.7368 49, 363.4474 49, 365.1579 49, 366.8684 49, 368.5789 49, 370.2895 49, 372 49" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 1.25; fill: None; fill-rule: evenodd;"/>
+			<text x="382" y="56" style="font-family: LibSans; font-size: 7.5px;fill: rgb(26%,26%,26%); stroke:none;" transform="translate(0,112) scale(1,-1)">Gentle ~5 s fade in/out</text>
+			<text x="382" y="46" style="font-family: LibSans; font-size: 7.2px;fill: rgb(40%,40%,40%); stroke:none;" transform="translate(0,92) scale(1,-1)">with calm dark pause</text>
+			<text x="166" y="22" style="font-family: LibSans-Bold; font-size: 7.9px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,44) scale(1,-1)">Flashing Red:</text>
+			<text x="166" y="12" style="font-family: LibSans; font-size: 7.1px;fill: rgb(40%,40%,40%); stroke:none;" transform="translate(0,24) scale(1,-1)">(Past 24 hours)</text>
+			<path d="M 242,15 L 372,15 Z" style="stroke: rgb(86%,86%,86%); stroke-linecap: butt; stroke-width: 0.6;"/>
+			<polyline points="242 15, 250 15, 250 31, 254.5 31, 254.5 15, 281 15, 281 31, 285.5 31, 285.5 15, 312 15, 312 31, 316.5 31, 316.5 15, 343 15, 343 31, 347.5 31, 347.5 15, 372 15" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 1.25; fill: None; fill-rule: evenodd;"/>
+			<text x="382" y="22" style="font-family: LibSans; font-size: 7.5px;fill: rgb(26%,26%,26%); stroke:none;" transform="translate(0,44) scale(1,-1)">Brief crisp flash every 2 s</text>
+			<text x="382" y="12" style="font-family: LibSans; font-size: 7.2px;fill: rgb(40%,40%,40%); stroke:none;" transform="translate(0,24) scale(1,-1)">(holdover expired warning)</text>
+		</g>
+	</g>
+</svg>

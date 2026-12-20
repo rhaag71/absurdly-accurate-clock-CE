@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE svg
+  PUBLIC '-//W3C//DTD SVG 1.0//EN'
+  'http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd'>
+<svg width="499.68" height="114" preserveAspectRatio="xMinYMin meet" viewBox="0 0 499 114" xmlns="http://www.w3.org/2000/svg" version="1.0" fill-rule="evenodd" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<title>...</title>
+	<desc>...</desc>
+	<clipPath id="clip">
+		<rect x="0" y="0" width="499.68" height="114"/>
+	</clipPath>
+	<g id="group" transform="scale(1,-1) translate(0,-114)" style="clip-path: url(#clip)">
+		<g transform="">
+			<polyline points="79.09576 87.86788, 78.21394 88.83022, 77.11309 89.53154, 75.86824 89.92404, 74.56422 89.98097, 73.2899 89.69846, 72.13212 89.09576, 71.16978 88.21394" style="stroke: rgb(26%,26%,26%); stroke-linecap: butt; stroke-width: 0.85; fill: None; fill-rule: evenodd;"/>
+			<polyline points="82.37237 90.16219, 80.78509 91.8944, 78.80356 93.15677, 76.56283 93.86327, 74.2156 93.96575, 71.92182 93.45723, 69.83781 92.37237, 68.1056 90.78509" style="stroke: rgb(26%,26%,26%); stroke-linecap: butt; stroke-width: 0.85; fill: None; fill-rule: evenodd;"/>
+			<polyline points="85.64898 92.45649, 83.35624 94.95858, 80.49404 96.782, 77.25743 97.8025, 73.86698 97.95053, 70.55374 97.216, 67.54351 95.64898, 65.04142 93.35624" style="stroke: rgb(26%,26%,26%); stroke-linecap: butt; stroke-width: 0.85; fill: None; fill-rule: evenodd;"/>
+			<text x="50.82275390625" y="100.0" style="font-family: LibSans-Italic; font-size: 7.5px;fill: rgb(40%,40%,40%); stroke:none;" transform="translate(0,200) scale(1,-1)">GPS Satellites</text>
+			<rect x="6" y="23.0" width="138" height="58.0" rx="4" ry="4" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<text x="27.238037109374993" y="66" style="font-family: LibSans-Bold; font-size: 9px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,132) scale(1,-1)">External GPS Antenna</text>
+			<text x="38.08984375" y="51" style="font-family: LibSans; font-size: 8px;fill: rgb(26%,26%,26%); stroke:none;" transform="translate(0,102) scale(1,-1)">Place near a window</text>
+			<text x="41.880859375" y="38" style="font-family: LibSans; font-size: 8px;fill: rgb(26%,26%,26%); stroke:none;" transform="translate(0,76) scale(1,-1)">with clear sky view</text>
+			<rect x="180.84" y="23.0" width="138.00000000000003" height="58.0" rx="4" ry="4" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<text x="196.3233984375" y="66" style="font-family: LibSans-Bold; font-size: 9px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,132) scale(1,-1)">Absurdly Accurate Clock</text>
+			<text x="215.4884375" y="51" style="font-family: LibSans; font-size: 8px;fill: rgb(26%,26%,26%); stroke:none;" transform="translate(0,102) scale(1,-1)">32 × 8 LED Display</text>
+			<text x="207.158359375" y="38" style="font-family: LibSans; font-size: 8px;fill: rgb(26%,26%,26%); stroke:none;" transform="translate(0,76) scale(1,-1)">Automatic Eastern Time</text>
+			<rect x="355.68" y="23.0" width="138.0" height="58.0" rx="4" ry="4" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<text x="374.66583984375" y="66" style="font-family: LibSans-Bold; font-size: 9px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,132) scale(1,-1)">12 V DC Power Adapter</text>
+			<text x="390.662421875" y="51" style="font-family: LibSans; font-size: 8px;fill: rgb(26%,26%,26%); stroke:none;" transform="translate(0,102) scale(1,-1)">Supplied with clock</text>
+			<text x="389.5471875" y="38" style="font-family: LibSans; font-size: 8px;fill: rgb(26%,26%,26%); stroke:none;" transform="translate(0,76) scale(1,-1)">Standard wall outlet</text>
+			<path d="M 144,52 L 177.84,52 Z" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 1.1;"/>
+			<polygon points="177.84 52, 171.84 55, 171.84 49" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 1; fill: rgb(13%,13%,13%); fill-rule: evenodd;"/>
+			<text x="147.50789062500002" y="58" style="font-family: LibSans; font-size: 7.2px;fill: rgb(40%,40%,40%); stroke:none;" transform="translate(0,116) scale(1,-1)">Antenna</text>
+			<text x="152.31375000000003" y="41" style="font-family: LibSans; font-size: 7.2px;fill: rgb(40%,40%,40%); stroke:none;" transform="translate(0,82) scale(1,-1)">cable</text>
+			<path d="M 355.68,52 L 321.84,52 Z" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 1.1;"/>
+			<polygon points="321.84 52, 327.84 55, 327.84 49" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 1; fill: rgb(13%,13%,13%); fill-rule: evenodd;"/>
+			<text x="325.15453125" y="58" style="font-family: LibSans; font-size: 7.2px;fill: rgb(40%,40%,40%); stroke:none;" transform="translate(0,116) scale(1,-1)">12 V DC</text>
+			<text x="328.95492187499997" y="41" style="font-family: LibSans; font-size: 7.2px;fill: rgb(40%,40%,40%); stroke:none;" transform="translate(0,82) scale(1,-1)">power</text>
+			<text x="124.447421875" y="8" style="font-family: LibSans-Italic; font-size: 8px;fill: rgb(40%,40%,40%); stroke:none;" transform="translate(0,16) scale(1,-1)">No Wi-Fi, internet connection, buttons, or manual time setting required.</text>
+		</g>
+	</g>
+</svg>

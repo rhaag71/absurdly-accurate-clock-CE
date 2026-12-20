@@ -1,0 +1,291 @@
+{
+  "meta": {
+    "title": "Absurdly Accurate Clock — Consumer Edition — Owner's Manual",
+    "product_title": "Absurdly Accurate Clock",
+    "edition": "Consumer Edition",
+    "document_type": "Owner's Manual",
+    "firmware_version": "1.0.0",
+    "firmware_label": "Firmware v1.0.0",
+    "attribution": "Dimension Eight Labs (DIM8 Labs)",
+    "short_attribution": "DIM8 Labs"
+  },
+  "welcome": {
+    "heading": "1. Welcome",
+    "paragraphs": [
+      "Thank you for welcoming the Absurdly Accurate Clock — Consumer Edition into your home. Designed for effortless everyday use, this standalone clock obtains its time directly from overhead Global Positioning System (GPS) satellites and keeps itself continuously synchronized without ever needing to be set by hand.",
+      "GPS satellites broadcast both the current date and time and a steady one-pulse-per-second timing reference. Your clock listens to both signals together, aligning each passing second directly to the satellite timing pulse. From that shared reference, the clock automatically calculates U.S. Eastern local time, adjusts for Daylight Saving Time in spring and fall, and tracks the calendar—including leap years—all on its own.",
+      "Because it relies solely on GPS signals, the clock requires no Wi-Fi network, no internet connection, no smartphone app, no account, and no subscription. Simply connect the external GPS antenna and supplied power adapter, place the antenna where it can see the sky, and enjoy reliable timekeeping along with subtle daily transitions and festive seasonal celebrations throughout the year."
+    ],
+    "highlights": [
+      "Satellite-synchronized time guided by the GPS pulse-per-second reference",
+      "Automatic U.S. Eastern time and automatic Daylight Saving Time transitions",
+      "Completely standalone—no Wi-Fi, internet connection, subscription, or manual setting",
+      "Warm, room-readable LED display with date and status indicators",
+      "Thoughtful daily transitions and automatic birthday and holiday celebrations"
+    ]
+  },
+  "getting_started": {
+    "heading": "2. Getting Started",
+    "intro": "Setting up your clock takes only a few minutes. No buttons, menus, or configuration steps are required.",
+    "steps": [
+      {
+        "title": "Connect the external GPS antenna",
+        "body": "Attach the supplied external GPS antenna cable firmly to the clock's antenna connection before powering the clock on."
+      },
+      {
+        "title": "Position the antenna for good sky reception",
+        "body": "Place the GPS antenna where it has as clear a view of the sky as possible—ideally on a windowsill or near an exterior window. Keep the antenna away from large metal objects or appliances that may block satellite signals."
+      },
+      {
+        "title": "Connect the supplied 12 V DC power adapter",
+        "body": "Plug the supplied 12 V DC power adapter into the clock, then plug the adapter into a standard indoor wall outlet. Use only the power adapter supplied with the clock."
+      },
+      {
+        "title": "Allow time for satellite acquisition",
+        "body": "When first powered on, the main time display remains dark while the lower right GPS indicator glows red. The clock is listening for satellites and verifying stable timing. Acquisition time varies depending on antenna placement, indoor signal strength, and how recently the receiver operated; a first start indoors can take several minutes."
+      },
+      {
+        "title": "Confirm the clock is ready",
+        "body": "Once the clock establishes qualified GPS time, the current Eastern time illuminates in warm white, a single blue dot lights along the bottom row for today's date, the lower right GPS indicator turns green (or amber with four satellites), and the upper right holdover indicator remains off."
+      }
+    ],
+    "note_title": "Startup Tip",
+    "note_body": "The clock never displays an unverified guess after power-on. If the display stays dark for an extended time during initial setup, try moving the GPS antenna closer to a window or trying a window facing a more open area of sky."
+  },
+  "display": {
+    "heading": "3. Understanding the Display",
+    "intro": "The front display is an 8-row by 32-column RGB LED matrix designed to remain clear and legible across a room while keeping everyday status information quiet and unobtrusive.",
+    "elements": [
+      {
+        "name": "Time Display (Warm White)",
+        "detail": "Displays local U.S. Eastern time in familiar 12-hour format without a leading zero (showing 12 at midnight and noon, from 1:00 through 12:59). The numerals and colon automatically stay centered horizontally as the time changes."
+      },
+      {
+        "name": "Day-of-Month Indicator (Bottom Row, Blue)",
+        "detail": "Along the bottom row, 31 positions from left to right represent days 1 through 31 of the current month. One illuminated blue pixel marks today's local date—far left for the 1st, near the center for the 15th, and far right (just left of the status column) for the 31st. Shorter months and leap years advance automatically."
+      },
+      {
+        "name": "Lower Right — GPS Health Indicator (Green, Amber, or Red)",
+        "detail": "Reports the live condition of incoming GPS satellite reception and timing synchronization."
+      },
+      {
+        "name": "Upper Right — Holdover Indicator (Off, Breathing Red, or Flashing Red)",
+        "detail": "Reports whether the clock is running on its internal timing reference after a loss of qualified GPS synchronization."
+      }
+    ],
+    "overlay_note": "The bottom-row date indicator and both right-edge status indicators always sit in the top visual layer so you can check date and synchronization status at a glance, even during special daily or holiday animations."
+  },
+  "status_indicators": {
+    "heading": "4. Status Indicators",
+    "intro": "Two stacked single-pixel indicators sit along the right edge of the display. They convey two different kinds of information—live GPS reception on the lower indicator, and internal holdover status on the upper indicator—and should not be confused with each other.",
+    "gps_heading": "Lower Right Indicator — GPS Health",
+    "gps_rows": [
+      [
+        "Green",
+        "Qualified GPS time (5+ satellites)",
+        "Normal operation. The clock has qualified GPS time and strong satellite reception."
+      ],
+      [
+        "Amber",
+        "Qualified GPS time (exactly 4 satellites)",
+        "The clock is still fully synchronized to GPS, but only four satellites are currently in view. Consider nudging the antenna toward a clearer window if amber persists."
+      ],
+      [
+        "Red",
+        "GPS not currently qualified",
+        "Satellite reception or timing synchronization is currently insufficient. Expected briefly during startup or whenever the antenna signal is blocked."
+      ]
+    ],
+    "holdover_heading": "Upper Right Indicator — Holdover Status",
+    "holdover_rows": [
+      [
+        "Off",
+        "Holdover not active",
+        "Normal when synchronized to GPS, and also off before the clock achieves its first synchronization after power-on."
+      ],
+      [
+        "Slowly Breathing Red",
+        "Holdover active (within 24 hours)",
+        "The clock was previously synchronized to GPS and is smoothly estimating time from its internal timing reference while waiting for GPS reception to return."
+      ],
+      [
+        "Flashing Red",
+        "Holdover expired (past 24 hours)",
+        "More than 24 continuous hours have passed without full GPS requalification. The clock continues showing its best estimate, but the time should be treated as unverified until GPS lock returns."
+      ]
+    ],
+    "callout_title": "Important: Amber Is Not a Holdover Stage",
+    "callout_body": "An amber lower indicator means the clock currently has qualified GPS synchronization using exactly four satellites. It is strictly a live satellite-count indication—not a timed stage of GPS signal loss. Whenever qualified GPS synchronization is actually lost, the lower GPS indicator turns red immediately and the upper holdover indicator begins breathing red.",
+    "combos_heading": "Reading Both Indicators Together",
+    "combos_rows": [
+      ["Off", "Green", "Normal operation with qualified GPS time (5 or more satellites)."],
+      ["Off", "Amber", "Normal qualified GPS time with minimal reception (exactly 4 satellites)."],
+      ["Off", "Red", "Initial startup or restart after power loss; acquiring first GPS synchronization (time face blank)."],
+      ["Slowly Breathing Red", "Red", "Temporary GPS loss within 24 hours; estimated time continues displaying."],
+      ["Flashing Red", "Red", "GPS lost for more than 24 continuous hours; best-effort time continues displaying as unverified."]
+    ]
+  },
+  "gps_loss": {
+    "heading": "5. What Happens When GPS Reception Is Lost?",
+    "intro": "Indoor GPS reception can occasionally dip due to severe weather, shifted antenna cables, or temporary obstructions. Once your clock has established qualified GPS synchronization, it is designed to keep working gracefully through reception interruptions.",
+    "paragraphs": [
+      "Seamless Continuation (0 to 24 Hours): If qualified GPS reception is lost after normal synchronization, the clock enters Holdover. The time and calendar remain visible and continue advancing using the clock's internal timing reference—including across midnight, month changes, and Daylight Saving Time transitions. During this window, the lower GPS indicator turns red and the upper holdover indicator slowly breathes red.",
+      "Gradual Drift Without GPS: While operating in holdover, the clock no longer receives satellite corrections, so timing accuracy may gradually drift over time. The 24-hour holdover window indicates how long the clock has operated without GPS rather than guaranteeing a specific level of accuracy.",
+      "After 24 Continuous Hours (Holdover Expired): If full GPS synchronization has not returned after 24 continuous hours, the clock does not freeze or blank the display. Instead, it continues advancing its best available estimate while changing the upper holdover indicator from a slow red breath to a distinct periodic red flash to let you know the displayed time is no longer GPS-verified.",
+      "Automatic Recovery: Whenever good satellite reception returns and the clock completes full GPS timing requalification, normal operation resumes automatically with no intervention required. Brief or partial satellite visibility does not reset the 24-hour timer—only complete requalification clears holdover, turns the upper indicator off, and restores the lower indicator to green (or amber with four satellites)."
+    ],
+    "power_box_title": "Temporary GPS Loss vs. Power Interruption",
+    "power_box_body": "Holdover depends on the clock running continuously from its internal timing reference and does not survive a loss of electrical power. If the power adapter is unplugged or household power goes out, the clock discards its previous estimate. When power returns, the display remains dark with a red lower GPS indicator and an off upper indicator until the clock automatically acquires fresh GPS time."
+  },
+  "daily_animations": {
+    "heading": "6. Daily Animations",
+    "intro": "Beyond keeping accurate time, the clock marks the rhythm of the day with calm, brief visual transitions. Between transitions, the display settles quietly into clean warm-white numerals.",
+    "ordinary_hour": "Ordinary Hours: At each regular top of the hour, the previous digits softly dissolve away and the new hour dissolves into place, gliding gently into center whenever the time's width changes.",
+    "moments": [
+      {
+        "time": "6:00 AM — Sunrise",
+        "colors": "Warm orange-gold sun, cool morning blue, returning to warm white",
+        "description": "A warm rising sun sweeps upward behind the numerals, followed by a cool morning-blue wash as the sun dissolves away. The digits rest in a soft morning-blue tint that gradually warms back to ordinary warm white over five minutes."
+      },
+      {
+        "time": "12:00 PM — Noon",
+        "colors": "Vivid orange, red, amber, and purple sparks returning to warm white",
+        "description": "At midday, the outgoing 11:59 numerals burst outward in a lively, colorful celebration of bright sparks, pause for a heartbeat, and sweep smoothly back together to assemble a crisp warm-white 12:00."
+      },
+      {
+        "time": "6:00 PM — Evening",
+        "colors": "Warm white rain, golden amber sweep, returning to warm white",
+        "description": "The evening hour builds itself from falling drops of warm-white light. After a brief settle, a golden amber beam sweeps across the numerals and leaves them glowing warm amber, gradually fading back to normal white over five minutes."
+      },
+      {
+        "time": "12:00 AM — Midnight",
+        "colors": "Warm white collapse, cool moonlight beam, faint starfield",
+        "description": "The outgoing 11:59 draws gently inward and disappears into a quiet moment of darkness. A cool moonlight beam glides across from right to left, pauses, and reveals 12:00 in warm white from left to right. For the next five minutes, a sparse handful of faint, slowly breathing stars shimmers softly around the time before fading back into the quiet night."
+      }
+    ]
+  },
+  "special_occasions": {
+    "heading": "7. Special Occasions",
+    "intro": "On special dates throughout the year, the clock automatically switches into a festive local-calendar presentation for the entire day—and returns quietly to normal once the occasion ends.",
+    "occasions": [
+      {
+        "name": "Programmed Birthdays",
+        "when": "Automatic on programmed family birthday dates",
+        "colors": "Blue, pink, ivory, gold, and colorful pastel celebration accents",
+        "description": "All day long, a pair of festive striped birthday candles flickers gently at both ends of the display with softly shifting flames. At the top of every hour, a two-tier birthday cake topped with three lit candles rises into view, holds briefly, and dissolves back to the clock. Three times each hour, colorful balloons drift playfully upward across the display."
+      },
+      {
+        "name": "Independence Day",
+        "when": "July 4",
+        "colors": "Patriotic red, crisp white, and royal blue",
+        "description": "Throughout the Fourth of July, the clock displays the time in red, white, and blue framed by twinkling patriotic side banners. At the top of every hour, an animated waving American flag—with a star-spangled blue canton and alternating red and white stripes—unfurls across the display before returning gracefully to the clock."
+      },
+      {
+        "name": "Halloween",
+        "when": "October 31",
+        "colors": "Pumpkin orange, eerie purple, and green accent on a dark background",
+        "description": "On Halloween, the display shifts into a moody dark atmosphere with orange and purple numerals accented by softly flickering side glows. At the top of every hour, a solid orange rounded pumpkin with a small green stalk fades into view before dissolving back to the Halloween clock."
+      },
+      {
+        "name": "Christmas",
+        "when": "December 24 through December 26",
+        "colors": "Festive red, white, evergreen green, icy blue, blue, and gold",
+        "description": "Spanning Christmas Eve through the day after Christmas, the time alternates in candy-cane red and white, flanked by a green evergreen tree topped with a gold star on the left and a sparkling white and icy-blue snowflake on the right, while gentle snow drifts continuously across the background. Every hour, a festive scrolling procession of decorated green Christmas trees and colorful round ornaments parades across the display before returning to the snowfall."
+      }
+    ],
+    "note_title": "Brief Artwork Overlays Are Normal",
+    "note_body": "During featured hourly celebrations—such as the birthday cake, waving American flag, Halloween pumpkin, and scrolling Christmas parade—the artwork briefly covers the overlapping portion of the time display for several seconds before returning automatically to normal time. Timekeeping continues uninterrupted in the background, and the bottom-row date indicator and right-edge status indicators always remain visible."
+  },
+  "care": {
+    "heading": "8. Everyday Operation and Care",
+    "intro": "Your clock is designed for continuous, hands-free household operation. Once plugged in with good GPS reception, it normally requires no attention.",
+    "items": [
+      {
+        "title": "Automatic Daylight Saving Time & Calendar",
+        "body": "Spring forward and fall back transitions occur automatically for U.S. Eastern time. The bottom-row day-of-month indicator automatically adjusts for 28-, 29-, 30-, and 31-day months, including leap years."
+      },
+      {
+        "title": "After a Power Interruption",
+        "body": "No action is needed if household power flickers or goes out. When power returns, the clock restarts automatically, waits for fresh GPS synchronization, and resumes displaying accurate time."
+      },
+      {
+        "title": "Placement & Ventilation",
+        "body": "For indoor household use only. Place the clock on a stable, dry surface away from moisture, direct heating vents, or extreme heat, and keep any ventilation openings unobstructed."
+      },
+      {
+        "title": "Cleaning",
+        "body": "Always disconnect the power adapter before cleaning. Wipe the display lens and exterior gently with a clean, soft, lint-free cloth (dry or very lightly dampened with plain water). Do not spray liquids directly onto the clock or use abrasive cleaners or solvents."
+      },
+      {
+        "title": "Power Adapter",
+        "body": "Use only the 12 V DC power adapter supplied with the clock. Do not substitute an unknown power supply."
+      }
+    ]
+  },
+  "troubleshooting": {
+    "heading": "9. Troubleshooting",
+    "intro": "Most everyday issues trace back to power connections or indoor GPS antenna placement. Please do not open the enclosure; if the checks below do not resolve an issue, contact the person who built the clock.",
+    "rows": [
+      [
+        "Clock does not illuminate",
+        "Power adapter disconnected, wall outlet unpowered, or loose cable.",
+        "Confirm the supplied 12 V DC adapter is firmly plugged into both the wall outlet and the clock, and verify the wall outlet has power. If still dark, unplug and contact the builder."
+      ],
+      [
+        "Clock has not acquired GPS time (blank face, red lower indicator)",
+        "Normal during initial startup, or indoor GPS signal is blocked.",
+        "Ensure the external GPS antenna cable is firmly connected. Move the antenna closer to a window with a clearer view of the sky and allow several minutes for initial lock."
+      ],
+      [
+        "Lower GPS indicator is amber",
+        "Qualified GPS time using exactly four satellites (minimal reception).",
+        "Time is accurate and qualified—no urgent action needed. If amber stays on regularly, repositioning the antenna closer to a window can improve reception to green."
+      ],
+      [
+        "Lower GPS indicator is red",
+        "GPS reception or timing synchronization is currently not qualified.",
+        "Check that the antenna cable has not come loose and that nothing metallic is covering the antenna. Reposition toward a window; recovery happens automatically once reception improves."
+      ],
+      [
+        "Upper indicator slowly breathes red",
+        "Clock is running in holdover (within 24 hours of losing qualified GPS).",
+        "Normal backup operation—time and date continue running. Check antenna placement and cable connection so the clock can reacquire GPS automatically."
+      ],
+      [
+        "Upper indicator flashes red",
+        "More than 24 continuous hours without full GPS requalification.",
+        "Displayed time is a best-effort estimate and may have drifted. Move the antenna to a better window location and check the cable; once GPS locks again, flashing stops automatically."
+      ],
+      [
+        "Time is temporarily replaced or covered by artwork",
+        "Scheduled hourly birthday or holiday celebration is playing.",
+        "Normal behavior. The celebration finishes automatically after several seconds and returns to the live time display."
+      ],
+      [
+        "Clock restarts blank after a power interruption",
+        "Holdover does not survive loss of electrical power.",
+        "Normal behavior. Leave the clock powered on with the GPS antenna positioned near a window; it will reacquire accurate time automatically."
+      ]
+    ],
+    "support_note": "When to contact the builder: If the clock does not power on with a verified outlet, never acquires GPS even with the antenna placed at a clear window, or displays unexpected visual artifacts that persist after unplugging and reconnecting power, reach out to the person who built the clock for assistance. Never attempt to open the housing or modify internal wiring."
+  },
+  "specifications": {
+    "heading": "10. Specifications",
+    "rows": [
+      ["Product Name", "Absurdly Accurate Clock — Consumer Edition (AAC-CE)"],
+      ["Firmware Version", "AAC-CE 1.0.0"],
+      ["Timing Reference", "GPS satellite time with pulse-per-second (PPS) synchronization"],
+      ["Display", "8-row × 32-column RGB LED matrix (256 individually addressable LEDs)"],
+      ["Time Format", "12-hour format without leading zero (1:00–12:59; 12 at midnight and noon)"],
+      ["Time Zone & DST", "U.S. Eastern Time with automatic contemporary U.S. Daylight Saving Time"],
+      ["Calendar Display", "Bottom-row blue day-of-month indicator (positions 1–31, automatic leap-year handling)"],
+      ["Status Indicators", "Two right-edge LEDs: lower GPS health (Green / Amber / Red) and upper holdover (Off / Breathing Red / Flashing Red)"],
+      ["Holdover Behavior", "24-hour continuous internal-reference holdover window; continues displaying best estimate with flashing red warning after 24 hours until full GPS requalification (does not persist across power loss)"],
+      ["Power Input", "Nominal 12 V DC via supplied external power adapter"],
+      ["GPS Antenna", "External GPS antenna (supplied)"],
+      ["Connectivity & Controls", "Standalone appliance — no Wi-Fi, internet connection, subscription, or user buttons required"],
+      ["Operating Environment", "Indoor household use only"]
+    ],
+    "colophon": "Absurdly Accurate Clock — Consumer Edition  •  Firmware v1.0.0  •  Created by Dimension Eight Labs (DIM8 Labs)"
+  }
+}

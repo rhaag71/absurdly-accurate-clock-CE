@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE svg
+  PUBLIC '-//W3C//DTD SVG 1.0//EN'
+  'http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd'>
+<svg width="499.68" height="92" preserveAspectRatio="xMinYMin meet" viewBox="0 0 499 92" xmlns="http://www.w3.org/2000/svg" version="1.0" fill-rule="evenodd" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<title>...</title>
+	<desc>...</desc>
+	<clipPath id="clip">
+		<rect x="0" y="0" width="499.68" height="92"/>
+	</clipPath>
+	<g id="group" transform="scale(1,-1) translate(0,-92)" style="clip-path: url(#clip)">
+		<g transform="">
+			<rect x="0.0" y="2" width="117.42" height="88" rx="3" ry="3" style="stroke: rgb(72%,72%,72%); stroke-linecap: butt; stroke-width: 0.75; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<polygon points="72.71 40, 72.49731 42.43107, 71.8657 44.78828, 70.83436 47, 69.43462 48.99903, 67.70903 50.72462, 65.71 52.12436, 63.49828 53.1557, 61.14107 53.78731, 58.71 54, 56.27893 53.78731, 53.92172 53.1557, 51.71 52.12436, 49.71097 50.72462, 47.98538 48.99903, 46.58564 47, 45.5543 44.78828, 44.92269 42.43107, 44.71 40" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 1.1; fill: rgb(86%,86%,86%); fill-rule: evenodd;"/>
+			<path d="M 16,40 L 101.42,40 Z" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 1;"/>
+			<path d="M 74.117232,47.18451 L 79.555079,49.72022 Z" style="stroke: rgb(26%,26%,26%); stroke-linecap: butt; stroke-width: 0.85;"/>
+			<path d="M 68.460799,53.925585 L 71.902258,58.840497 Z" style="stroke: rgb(26%,26%,26%); stroke-linecap: butt; stroke-width: 0.85;"/>
+			<path d="M 58.71,57 L 58.71,63 Z" style="stroke: rgb(26%,26%,26%); stroke-linecap: butt; stroke-width: 0.85;"/>
+			<path d="M 48.959201,53.925585 L 45.517742,58.840497 Z" style="stroke: rgb(26%,26%,26%); stroke-linecap: butt; stroke-width: 0.85;"/>
+			<path d="M 43.302768,47.18451 L 37.864921,49.72022 Z" style="stroke: rgb(26%,26%,26%); stroke-linecap: butt; stroke-width: 0.85;"/>
+			<text x="24.7421044921875" y="17" style="font-family: LibSans-Bold; font-size: 7.5px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,34) scale(1,-1)">6:00 AM — Sunrise</text>
+			<text x="18.868227539062502" y="7" style="font-family: LibSans; font-size: 6.7px;fill: rgb(40%,40%,40%); stroke:none;" transform="translate(0,14) scale(1,-1)">Warm sun → morning blue</text>
+			<rect x="127.42" y="2" width="117.42" height="88" rx="3" ry="3" style="stroke: rgb(72%,72%,72%); stroke-linecap: butt; stroke-width: 0.75; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<circle cx="186.13" cy="56.0" r="3.0" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.7; fill: rgb(13%,13%,13%); fill-rule: evenodd;"/>
+			<path d="M 193.13,56 L 205.13,56 Z" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 1;"/>
+			<circle cx="207.32999999999998" cy="56.0" r="1.4" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.3; fill: rgb(13%,13%,13%); fill-rule: evenodd;"/>
+			<path d="M 193.411153,61.290067 L 198.265255,64.816779 Z" style="stroke: rgb(40%,40%,40%); stroke-linecap: butt; stroke-width: 0.75;"/>
+			<circle cx="200.04509230324908" cy="66.10990633943054" r="1.4" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.3; fill: rgb(13%,13%,13%); fill-rule: evenodd;"/>
+			<path d="M 188.293119,62.657396 L 192.001323,74.070074 Z" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 1;"/>
+			<circle cx="192.68116028074888" cy="76.16239814545725" r="1.4" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.3; fill: rgb(13%,13%,13%); fill-rule: evenodd;"/>
+			<path d="M 183.348847,64.559509 L 181.494745,70.265848 Z" style="stroke: rgb(40%,40%,40%); stroke-linecap: butt; stroke-width: 0.75;"/>
+			<circle cx="180.8149076967509" cy="72.35817208027665" r="1.4" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.3; fill: rgb(13%,13%,13%); fill-rule: evenodd;"/>
+			<path d="M 180.466881,60.114497 L 170.758677,67.16792 Z" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 1;"/>
+			<circle cx="168.9788397192511" cy="68.46104734860043" r="1.4" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.3; fill: rgb(13%,13%,13%); fill-rule: evenodd;"/>
+			<path d="M 177.13,56 L 171.13,56 Z" style="stroke: rgb(40%,40%,40%); stroke-linecap: butt; stroke-width: 0.75;"/>
+			<circle cx="168.93" cy="56.0" r="1.4" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.3; fill: rgb(13%,13%,13%); fill-rule: evenodd;"/>
+			<path d="M 180.466881,51.885503 L 170.758677,44.83208 Z" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 1;"/>
+			<circle cx="168.9788397192511" cy="43.53895265139957" r="1.4" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.3; fill: rgb(13%,13%,13%); fill-rule: evenodd;"/>
+			<path d="M 183.348847,47.440491 L 181.494745,41.734152 Z" style="stroke: rgb(40%,40%,40%); stroke-linecap: butt; stroke-width: 0.75;"/>
+			<circle cx="180.8149076967509" cy="39.64182791972336" r="1.4" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.3; fill: rgb(13%,13%,13%); fill-rule: evenodd;"/>
+			<path d="M 188.293119,49.342604 L 192.001323,37.929926 Z" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 1;"/>
+			<circle cx="192.68116028074888" cy="35.83760185454274" r="1.4" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.3; fill: rgb(13%,13%,13%); fill-rule: evenodd;"/>
+			<path d="M 193.411153,50.709933 L 198.265255,47.183221 Z" style="stroke: rgb(40%,40%,40%); stroke-linecap: butt; stroke-width: 0.75;"/>
+			<circle cx="200.04509230324908" cy="45.89009366056946" r="1.4" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.3; fill: rgb(13%,13%,13%); fill-rule: evenodd;"/>
+			<text x="154.4582470703125" y="17" style="font-family: LibSans-Bold; font-size: 7.5px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,34) scale(1,-1)">12:00 PM — Noon</text>
+			<text x="154.66486328125" y="7" style="font-family: LibSans; font-size: 6.7px;fill: rgb(40%,40%,40%); stroke:none;" transform="translate(0,14) scale(1,-1)">Colorful radial sparks</text>
+			<rect x="254.84" y="2" width="117.41999999999999" height="88" rx="3" ry="3" style="stroke: rgb(72%,72%,72%); stroke-linecap: butt; stroke-width: 0.75; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<path d="M 287.55,76 L 287.55,72 Z" style="stroke: rgb(40%,40%,40%); stroke-linecap: butt; stroke-width: 0.7;"/>
+			<rect x="286.05" y="69" width="3.0" height="3.0" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.4; fill: rgb(13%,13%,13%); fill-rule: evenodd;"/>
+			<path d="M 297.55,66 L 297.55,62 Z" style="stroke: rgb(40%,40%,40%); stroke-linecap: butt; stroke-width: 0.7;"/>
+			<rect x="296.05" y="59" width="3.0" height="3.0" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.4; fill: rgb(13%,13%,13%); fill-rule: evenodd;"/>
+			<path d="M 307.55,79 L 307.55,75 Z" style="stroke: rgb(40%,40%,40%); stroke-linecap: butt; stroke-width: 0.7;"/>
+			<rect x="306.05" y="72" width="3.0" height="3.0" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.4; fill: rgb(13%,13%,13%); fill-rule: evenodd;"/>
+			<path d="M 317.55,62 L 317.55,58 Z" style="stroke: rgb(40%,40%,40%); stroke-linecap: butt; stroke-width: 0.7;"/>
+			<rect x="316.05" y="55" width="3.0" height="3.0" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.4; fill: rgb(13%,13%,13%); fill-rule: evenodd;"/>
+			<path d="M 327.55,74 L 327.55,70 Z" style="stroke: rgb(40%,40%,40%); stroke-linecap: butt; stroke-width: 0.7;"/>
+			<rect x="326.05" y="67" width="3.0" height="3.0" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.4; fill: rgb(13%,13%,13%); fill-rule: evenodd;"/>
+			<path d="M 337.55,68 L 337.55,64 Z" style="stroke: rgb(40%,40%,40%); stroke-linecap: butt; stroke-width: 0.7;"/>
+			<rect x="336.05" y="61" width="3.0" height="3.0" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.4; fill: rgb(13%,13%,13%); fill-rule: evenodd;"/>
+			<path d="M 293.55,52 L 293.55,48 Z" style="stroke: rgb(40%,40%,40%); stroke-linecap: butt; stroke-width: 0.7;"/>
+			<rect x="292.05" y="45" width="3.0" height="3.0" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.4; fill: rgb(13%,13%,13%); fill-rule: evenodd;"/>
+			<path d="M 323.55,50 L 323.55,46 Z" style="stroke: rgb(40%,40%,40%); stroke-linecap: butt; stroke-width: 0.7;"/>
+			<rect x="322.05" y="43" width="3.0" height="3.0" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.4; fill: rgb(13%,13%,13%); fill-rule: evenodd;"/>
+			<path d="M 270.84,40 L 356.26,40 Z" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 1.1; stroke-dasharray: 3, 2;"/>
+			<text x="278.95771484375" y="17" style="font-family: LibSans-Bold; font-size: 7.5px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,34) scale(1,-1)">6:00 PM — Evening</text>
+			<text x="282.4578125" y="7" style="font-family: LibSans; font-size: 6.7px;fill: rgb(40%,40%,40%); stroke:none;" transform="translate(0,14) scale(1,-1)">Falling rain → amber</text>
+			<rect x="382.26" y="2" width="117.42000000000002" height="88" rx="3" ry="3" style="stroke: rgb(72%,72%,72%); stroke-linecap: butt; stroke-width: 0.75; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<path d="M 410.77,69 L 415.17,69 Z" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 0.8;"/>
+			<path d="M 412.97,66.8 L 412.97,71.2 Z" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 0.8;"/>
+			<path d="M 427.47,46 L 430.47,46 Z" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 0.8;"/>
+			<path d="M 428.97,44.5 L 428.97,47.5 Z" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 0.8;"/>
+			<path d="M 454.97,72 L 458.97,72 Z" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 0.8;"/>
+			<path d="M 456.97,70 L 456.97,74 Z" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 0.8;"/>
+			<path d="M 467.17,52 L 470.77,52 Z" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 0.8;"/>
+			<path d="M 468.97,50.2 L 468.97,53.8 Z" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 0.8;"/>
+			<path d="M 445.67,43 L 448.27,43 Z" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 0.8;"/>
+			<path d="M 446.97,41.7 L 446.97,44.3 Z" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 0.8;"/>
+			<path d="M 417.57,42 L 420.37,42 Z" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 0.8;"/>
+			<path d="M 418.97,40.6 L 418.97,43.4 Z" style="stroke: rgb(13%,13%,13%); stroke-linecap: butt; stroke-width: 0.8;"/>
+			<circle cx="438.96999999999997" cy="58.0" r="10" style="stroke: rgb(0%,0%,0%); stroke-linecap: butt; stroke-width: 0.8; fill: rgb(13%,13%,13%); fill-rule: evenodd;"/>
+			<circle cx="443.96999999999997" cy="60.0" r="9" style="stroke: rgb(100%,100%,100%); stroke-linecap: butt; stroke-width: 0.5; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<text x="403.05251953124997" y="17" style="font-family: LibSans-Bold; font-size: 7.5px;fill: rgb(0%,0%,0%); stroke:none;" transform="translate(0,34) scale(1,-1)">12:00 AM — Midnight</text>
+			<text x="405.59053222656246" y="7" style="font-family: LibSans; font-size: 6.7px;fill: rgb(40%,40%,40%); stroke:none;" transform="translate(0,14) scale(1,-1)">Sweep → quiet starfield</text>
+		</g>
+	</g>
+</svg>
